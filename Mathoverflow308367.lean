@@ -49,6 +49,8 @@ towers with higher relative commutant center dimensions `z_k = dim_C Z(N' cap M_
 
 namespace Mathoverflow308367
 
+set_option maxSynthPendingDepth 3
+
 /-! ### Section 6: Jones `A_4` subfactor and least element of `I_3` -/
 
 private theorem factor_trace_proj_normal {H K : Type}

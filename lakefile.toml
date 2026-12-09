@@ -7,7 +7,6 @@ defaultTargets = ["Mathoverflow308367", "Challenge", "Solution"]
 pp.unicode.fun = true
 relaxedAutoImplicit = false
 weak.linter.mathlibStandardSet = true
-maxSynthPendingDepth = 3
 
 [[require]]
 name = "mathlib"

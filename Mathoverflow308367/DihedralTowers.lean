@@ -23,6 +23,8 @@ index-4 Bisch-Haagerup dihedral composite subfactor towers of every depth `n >= 
 
 namespace Mathoverflow308367
 
+set_option maxSynthPendingDepth 3
+
 /-! ### Section 5: Low-depth spectra and Bisch-Haagerup dihedral subfactors -/
 
 private def FinPerm (α : Type) : Type := {σ : Equiv.Perm α // {x : α | σ x ≠ x}.Finite}

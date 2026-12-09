@@ -21,6 +21,8 @@ spatial tensor-product max-depth semigroup inclusion `I_m * I_n <= I_{max m n}`.
 
 namespace Mathoverflow308367
 
+set_option maxSynthPendingDepth 3
+
 /-! ### Section 3: Bratteli-Perron-Frobenius tower rigidity and Question 1 -/
 
 /-- Intersection of two von Neumann algebras on a complex Hilbert space. -/
