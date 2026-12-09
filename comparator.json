@@ -1,0 +1,36 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow308367.irreducibleDepthIndexSet_finite_Iic",
+    "Mathoverflow308367.irreducibleDepthIndexSet_no_accPt",
+    "Mathoverflow308367.mathoverflow_308367_question1",
+    "Mathoverflow308367.irreducibleAtMostDepthIndexSet_finite_Iic",
+    "Mathoverflow308367.irreducibleAtMostDepthIndexSet_no_accPt",
+    "Mathoverflow308367.irreducibleDepthIndexSet_isClosed",
+    "Mathoverflow308367.irreducibleDepthIndexSet_isIntegral_and_one_le",
+    "Mathoverflow308367.irreducibleDepthIndexSet_mul_subset_max",
+    "Mathoverflow308367.irreducibleDepthIndexSet_one",
+    "Mathoverflow308367.irreducibleDepthIndexSet_two",
+    "Mathoverflow308367.irreducibleAtMostDepthIndexSet_two",
+    "Mathoverflow308367.indexGapInf_two",
+    "Mathoverflow308367.cumulativeIndexGapInf_two",
+    "Mathoverflow308367.four_mul_mem_irreducibleDepthIndexSet",
+    "Mathoverflow308367.irreducibleDepthIndexSet_infinite",
+    "Mathoverflow308367.isLeast_irreducibleDepthIndexSet_three",
+    "Mathoverflow308367.irreducibleDepthIndexSet_three_gap_decay",
+    "Mathoverflow308367.irreducibleDepthIndexSet_uniform_gap_decay",
+    "Mathoverflow308367.indexGapInf_eq_zero_of_three_le",
+    "Mathoverflow308367.indexGapInf_three",
+    "Mathoverflow308367.mathoverflow_308367_question3",
+    "Mathoverflow308367.cumulativeIndexGapInf_eq_zero_of_three_le",
+    "Mathoverflow308367.indexGapInf_pos_iff",
+    "Mathoverflow308367.cumulativeIndexGapInf_pos_iff"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

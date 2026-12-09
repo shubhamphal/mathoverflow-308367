@@ -1,0 +1,301 @@
+version: "v0.4"
+
+project:
+  name: mathoverflow-308367
+  description: >-
+    Lean 4 formalization resolving Question 1 (affirmatively) and Question 3
+    (negatively) of MathOverflow question 308367 posed by Sebastien Palcoux
+    (August 2018, "On the set of indices of irreducible depth 3 subfactors")
+    across all finite depths, together with the finite-index irreducible type
+    II_1 subfactor setting of Speculations 13.15 and 13.19 and Question 13.20
+    of Mainak Ghosh and Sebastien Palcoux (arXiv:2502.19876, Section 13), while
+    leaving Question 2 on the unit-interval counting bound open. Working with
+    concrete von Neumann algebras on complex Hilbert spaces, faithful normal
+    tracial states, standard GNS Jones basic constructions, and iterated Jones
+    towers, proves local finiteness, absence of accumulation points, closedness,
+    and algebraic integrality of the depth-n index set I_n for every n >= 1,
+    the multiplicative max-depth semigroup law I_m * I_n <= I_{max m n}, exact
+    low-depth index sets I_1 = {1}, I_2 = {d in N : d >= 2}, I_{<= 2} =
+    {d in N : d >= 1}, and minimum gap epsilon_2 = 1, Bisch-Haagerup dihedral
+    realization of 4 * m in I_n for all n >= 2 and m >= 1, minimality of the
+    Jones A_4 index (3 + sqrt 5) / 2 in I_3, vanishing minimum gap
+    epsilon_n = 0 for all n >= 3 with depth-uniform O(1 / X) decay (< 14 / X
+    on I_3 cap [1, X] for X >= 7 and < 224 / X on I_n cap [1, X] for n >= 3
+    and X >= 28), and the exact positivity dichotomy 0 < epsilon_n if and only
+    if n = 2 for all n >= 2.
+  authors:
+    - Shubham Milind Phal
+    - Gemini (Google DeepMind)
+  license: Apache-2.0
+  responsible_maintainers:
+    - Shubham Milind Phal
+
+classification:
+  arxiv:
+    - math.OA
+    - math.QA
+  msc2020:
+    - "46L37"
+    - "46L10"
+    - "18M20"
+
+sources:
+  - type: original-proof
+    title: "Local Finiteness, Multiplicative Semigroup Structure, and Vanishing Minimum Gap for Indices of Finite-Depth Irreducible Subfactors"
+    authors:
+      - Shubham Milind Phal
+      - Gemini (Google DeepMind)
+    location: "paper/mathoverflow_308367.pdf"
+    relationship: other
+    note: >-
+      Self-contained companion paper bundled at paper/mathoverflow_308367.tex
+      and paper/mathoverflow_308367.pdf with exact line-anchored correspondence
+      across all 18 public definitions and 24 exported theorems in the four
+      modules of Mathoverflow308367.
+    license: Apache-2.0
+    author_endorsement: participated
+  - type: web
+    title: "On the set of indices of irreducible depth 3 subfactors"
+    authors:
+      - Sebastien Palcoux
+    location: "https://mathoverflow.net/questions/308367"
+    relationship: background
+    note: >-
+      MathOverflow question 308367 (posed August 15, 2018, edited August 20,
+      2018) posing Questions 1, 2, and 3 on accumulation points, unit-interval
+      counts, and minimum gap positivity for the index set I_3 of finite-index
+      irreducible depth-3 subfactors and their higher-depth analogues I_n;
+      Questions 1 and 3 are resolved here while Question 2 remains open.
+    license: CC-BY-SA-4.0
+    author_endorsement: not-contacted
+  - type: paper
+    title: "Frobenius subalgebra lattices in tensor categories"
+    authors:
+      - Mainak Ghosh
+      - Sebastien Palcoux
+    location: "https://arxiv.org/abs/2502.19876"
+    relationship: background
+    note: >-
+      Preprint arXiv:2502.19876 (2025), Section 13, formulating the max-depth
+      tensor-product property (Speculation 13.15), absence of accumulation
+      points at fixed depth (Speculation 13.19), and minimum-gap positivity
+      (Question 13.20), resolved here unconditionally in the finite-index
+      irreducible type II_1 subfactor setting.
+    license: CC-BY-4.0
+    author_endorsement: not-contacted
+
+status:
+  scope: complete
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: agent
+      models:
+        - Gemini
+      framework: Google DeepMind multi-agent proving harness
+      tool_setup: >-
+        Gemini multi-agent system performing proof construction, Lean 4
+        formalization against Mathlib, kernel and axiom verification,
+        comparator checking, and AMS paper preparation.
+
+fidelity:
+  divergences: ""
+
+review:
+  status: self-assessed
+  reviewers:
+    - Shubham Milind Phal
+  notes: >-
+    Verified with zero sorry declarations, strict Mathlib standard linter
+    cleanliness across all modules, standard Lean axioms only (propext,
+    Classical.choice, Quot.sound), and independent comparator verification of
+    all 24 exported theorems in comparator.json against Challenge.lean.
+
+alignment:
+  namespace: Mathoverflow308367
+  entrypoints:
+    - Mathoverflow308367.lean
+    - Mathoverflow308367/Foundations.lean
+    - Mathoverflow308367/TowerRigidity.lean
+    - Mathoverflow308367/DihedralTowers.lean
+    - Challenge.lean
+    - Solution.lean
+  definitions:
+    - lean: Mathoverflow308367.vonNeumannGenerate
+      source: "paper/mathoverflow_308367.pdf (Section 2.1 and Section 8)"
+      note: "Mathoverflow308367/Foundations.lean:L32. Von Neumann algebra generated by an operator set via the double commutant."
+    - lean: Mathoverflow308367.IsFactor
+      source: "paper/mathoverflow_308367.pdf (Section 2.1 and Section 8)"
+      note: "Mathoverflow308367/Foundations.lean:L40. Factor predicate requiring a nontrivial Hilbert space and scalar center."
+    - lean: Mathoverflow308367.NormalFaithfulTracialState
+      source: "paper/mathoverflow_308367.pdf (Section 2.1 and Section 8)"
+      note: "Mathoverflow308367/Foundations.lean:L49. Faithful normal tracial state on a concrete von Neumann algebra."
+    - lean: Mathoverflow308367.IsII1Factor
+      source: "paper/mathoverflow_308367.pdf (Section 2.1 and Section 8)"
+      note: "Mathoverflow308367/Foundations.lean:L74. Type II_1 factor as an infinite-dimensional factor with a faithful normal tracial state."
+    - lean: Mathoverflow308367.IsIrreducibleSubfactor
+      source: "paper/mathoverflow_308367.pdf (Section 2.1 and Section 8)"
+      note: "Mathoverflow308367/Foundations.lean:L81. Irreducible type II_1 subfactor inclusion N <= M with scalar relative commutant."
+    - lean: Mathoverflow308367.jonesSubspace
+      source: "paper/mathoverflow_308367.pdf (Section 2.1 and Section 8)"
+      note: "Mathoverflow308367/Foundations.lean:L88. Closed GNS subspace generated by the image of N acting on the cyclic trace vector."
+    - lean: Mathoverflow308367.jonesProjection
+      source: "paper/mathoverflow_308367.pdf (Section 2.1 and Section 8)"
+      note: "Mathoverflow308367/Foundations.lean:L98. Orthogonal Jones projection e_N onto jonesSubspace."
+    - lean: Mathoverflow308367.IsStandardBasicConstruction
+      source: "paper/mathoverflow_308367.pdf (Section 2.1 and Section 8)"
+      note: "Mathoverflow308367/Foundations.lean:L112. Standard tracial GNS Jones basic construction of Markov modulus idx."
+    - lean: Mathoverflow308367.HasJonesIndex
+      source: "paper/mathoverflow_308367.pdf (Section 2.1 and Section 8)"
+      note: "Mathoverflow308367/Foundations.lean:L133. Finite Jones index predicate for a type II_1 factor inclusion N <= M."
+    - lean: Mathoverflow308367.JonesTower
+      source: "paper/mathoverflow_308367.pdf (Section 2.1 and Section 8)"
+      note: "Mathoverflow308367/Foundations.lean:L146. Iterated standard GNS Jones basic-construction tower of index idx."
+    - lean: Mathoverflow308367.JonesTower.baseImage
+      source: "paper/mathoverflow_308367.pdf (Section 2.1 and Section 8)"
+      note: "Mathoverflow308367/Foundations.lean:L190. Recursive embedding of the base factor N into level k of a Jones tower."
+    - lean: Mathoverflow308367.JonesTower.higherRelativeCommutant
+      source: "paper/mathoverflow_308367.pdf (Section 2.1 and Section 8)"
+      note: "Mathoverflow308367/Foundations.lean:L208. Higher relative commutant star-subalgebra A_{k+1} = N' cap M_k."
+    - lean: Mathoverflow308367.JonesTower.centerDim
+      source: "paper/mathoverflow_308367.pdf (Section 2.1 and Section 8)"
+      note: "Mathoverflow308367/Foundations.lean:L218. Center dimension z_k = dim_C Z(A_k) of the k-th higher relative commutant."
+    - lean: Mathoverflow308367.HasDepth
+      source: "paper/mathoverflow_308367.pdf (Section 2.1 and Section 8)"
+      note: "Mathoverflow308367/Foundations.lean:L230. Finite depth n >= 1 as the least positive integer with z_{n-1} = z_{n+1}."
+    - lean: Mathoverflow308367.IrreducibleDepthIndexSet
+      source: "paper/mathoverflow_308367.pdf (Section 2.1 and Section 8)"
+      note: "Mathoverflow308367/Foundations.lean:L239. Set I_n of Jones indices of finite-index irreducible depth-n type II_1 subfactors."
+    - lean: Mathoverflow308367.IrreducibleAtMostDepthIndexSet
+      source: "paper/mathoverflow_308367.pdf (Section 2.1 and Section 8)"
+      note: "Mathoverflow308367/Foundations.lean:L250. Cumulative index set I_{<= n} over depths 1 <= k <= n."
+    - lean: Mathoverflow308367.indexGapInf
+      source: "paper/mathoverflow_308367.pdf (Section 2.1 and Section 8)"
+      note: "Mathoverflow308367/Foundations.lean:L254. Minimum index gap epsilon_n = inf { |a - b| : a, b in I_n, a != b }."
+    - lean: Mathoverflow308367.cumulativeIndexGapInf
+      source: "paper/mathoverflow_308367.pdf (Section 2.1 and Section 8)"
+      note: "Mathoverflow308367/Foundations.lean:L260. Minimum index gap of the cumulative index set I_{<= n}."
+  results:
+    - lean: Mathoverflow308367.irreducibleDepthIndexSet_finite_Iic
+      kind: theorem
+      role: main
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.1 and Section 3.2)"
+      note: "Mathoverflow308367/TowerRigidity.lean:L2640. Finiteness of I_n cap (-infty, R] for every n >= 1 and real threshold R."
+    - lean: Mathoverflow308367.irreducibleDepthIndexSet_no_accPt
+      kind: theorem
+      role: main
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.1 and Section 3.2)"
+      note: "Mathoverflow308367/TowerRigidity.lean:L2694. Absence of accumulation points in R for I_n across all depths n >= 1."
+    - lean: Mathoverflow308367.mathoverflow_308367_question1
+      kind: theorem
+      role: main
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.1 and Section 3.2)"
+      note: "Mathoverflow308367/TowerRigidity.lean:L2709. Affirmative resolution of MathOverflow 308367 Question 1: I_3 has no accumulation point."
+    - lean: Mathoverflow308367.irreducibleAtMostDepthIndexSet_finite_Iic
+      kind: theorem
+      role: corollary
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.1 and Section 3.2)"
+      note: "Mathoverflow308367/TowerRigidity.lean:L2714. Finiteness of I_{<= n} cap (-infty, R] for every n and real threshold R."
+    - lean: Mathoverflow308367.irreducibleAtMostDepthIndexSet_no_accPt
+      kind: theorem
+      role: corollary
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.1 and Section 3.2)"
+      note: "Mathoverflow308367/TowerRigidity.lean:L2722. Absence of accumulation points in R for the cumulative index set I_{<= n}."
+    - lean: Mathoverflow308367.irreducibleDepthIndexSet_isClosed
+      kind: theorem
+      role: corollary
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.1 and Section 3.2)"
+      note: "Mathoverflow308367/TowerRigidity.lean:L2734. Closedness of I_n in R for every depth n >= 1."
+    - lean: Mathoverflow308367.irreducibleDepthIndexSet_isIntegral_and_one_le
+      kind: theorem
+      role: supporting
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.1 and Section 3.2)"
+      note: "Mathoverflow308367/TowerRigidity.lean:L2749. Every element of I_n (n >= 1) is an algebraic integer over Z and at least 1."
+    - lean: Mathoverflow308367.irreducibleDepthIndexSet_mul_subset_max
+      kind: theorem
+      role: main
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.2 and Section 4.2)"
+      note: "Mathoverflow308367/TowerRigidity.lean:L6440. Max-depth multiplicative semigroup theorem: I_m * I_n <= I_{max m n}."
+    - lean: Mathoverflow308367.irreducibleDepthIndexSet_one
+      kind: theorem
+      role: supporting
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.3 and Section 5.2)"
+      note: "Mathoverflow308367/DihedralTowers.lean:L4878. Exact characterization I_1 = {1}."
+    - lean: Mathoverflow308367.irreducibleDepthIndexSet_two
+      kind: theorem
+      role: supporting
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.3 and Section 5.2)"
+      note: "Mathoverflow308367/DihedralTowers.lean:L4883. Exact characterization I_2 = {d in N : d >= 2}."
+    - lean: Mathoverflow308367.irreducibleAtMostDepthIndexSet_two
+      kind: theorem
+      role: supporting
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.3 and Section 5.2)"
+      note: "Mathoverflow308367/DihedralTowers.lean:L4890. Exact cumulative characterization I_{<= 2} = {d in N : d >= 1}."
+    - lean: Mathoverflow308367.indexGapInf_two
+      kind: theorem
+      role: supporting
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.3 and Section 5.2)"
+      note: "Mathoverflow308367/DihedralTowers.lean:L4923. Exact depth-2 minimum gap indexGapInf 2 = 1."
+    - lean: Mathoverflow308367.cumulativeIndexGapInf_two
+      kind: theorem
+      role: supporting
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.3 and Section 5.2)"
+      note: "Mathoverflow308367/DihedralTowers.lean:L4927. Exact cumulative depth-2 minimum gap cumulativeIndexGapInf 2 = 1."
+    - lean: Mathoverflow308367.four_mul_mem_irreducibleDepthIndexSet
+      kind: theorem
+      role: main
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.3 and Section 5.2)"
+      note: "Mathoverflow308367/DihedralTowers.lean:L4931. Bisch-Haagerup dihedral realization of 4 * m in I_n for all n >= 2 and m >= 1."
+    - lean: Mathoverflow308367.irreducibleDepthIndexSet_infinite
+      kind: theorem
+      role: corollary
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.3 and Section 5.2)"
+      note: "Mathoverflow308367/DihedralTowers.lean:L4940. Infinitude of I_n for every depth n >= 2."
+    - lean: Mathoverflow308367.isLeast_irreducibleDepthIndexSet_three
+      kind: theorem
+      role: main
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.3 and Section 6.2)"
+      note: "Mathoverflow308367.lean:L4236. Exact least element (3 + sqrt 5) / 2 of I_3 realized by the Jones A_4 subfactor."
+    - lean: Mathoverflow308367.irreducibleDepthIndexSet_three_gap_decay
+      kind: theorem
+      role: main
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.4 and Section 7)"
+      note: "Mathoverflow308367.lean:L4374. Depth-3 gap bound producing distinct a, b in I_3 cap [1, X] with |a - b| < 14 / X for X >= 7."
+    - lean: Mathoverflow308367.irreducibleDepthIndexSet_uniform_gap_decay
+      kind: theorem
+      role: main
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.4 and Section 7)"
+      note: "Mathoverflow308367.lean:L4456. Uniform gap bound producing distinct a, b in I_n cap [1, X] with |a - b| < 224 / X for n >= 3, X >= 28."
+    - lean: Mathoverflow308367.indexGapInf_eq_zero_of_three_le
+      kind: theorem
+      role: main
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.4 and Section 7)"
+      note: "Mathoverflow308367.lean:L4475. Vanishing minimum gap indexGapInf n = 0 for every depth n >= 3."
+    - lean: Mathoverflow308367.indexGapInf_three
+      kind: theorem
+      role: main
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.4 and Section 7)"
+      note: "Mathoverflow308367.lean:L4498. Vanishing minimum gap indexGapInf 3 = 0 of I_3."
+    - lean: Mathoverflow308367.mathoverflow_308367_question3
+      kind: theorem
+      role: main
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.4 and Section 7)"
+      note: "Mathoverflow308367.lean:L4504. Negative resolution of MathOverflow 308367 Question 3: not (0 < indexGapInf 3)."
+    - lean: Mathoverflow308367.cumulativeIndexGapInf_eq_zero_of_three_le
+      kind: theorem
+      role: corollary
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.4 and Section 7)"
+      note: "Mathoverflow308367.lean:L4508. Vanishing cumulative minimum gap cumulativeIndexGapInf n = 0 for all n >= 3."
+    - lean: Mathoverflow308367.indexGapInf_pos_iff
+      kind: theorem
+      role: main
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.4 and Section 7)"
+      note: "Mathoverflow308367.lean:L4534. Exact gap-positivity dichotomy 0 < indexGapInf n if and only if n = 2 for all n >= 2."
+    - lean: Mathoverflow308367.cumulativeIndexGapInf_pos_iff
+      kind: theorem
+      role: corollary
+      source: "paper/mathoverflow_308367.pdf (Theorem 1.4 and Section 7)"
+      note: "Mathoverflow308367.lean:L4542. Exact cumulative dichotomy 0 < cumulativeIndexGapInf n if and only if n = 2 for all n >= 2."

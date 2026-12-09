@@ -1,0 +1,776 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\leandecl}[1]{\texttt{#1}}
+\newcommand{\leanloc}[2]{\texttt{#1\#L#2}}
+
+\title[Indices of Finite-Depth Irreducible Subfactors]{Local Finiteness, Multiplicative Semigroup Structure, and Vanishing Minimum Gap for Indices of Finite-Depth Irreducible Subfactors}
+
+\author{Shubham Milind Phal}
+\address{Google DeepMind}
+\email{shubhamphal@google.com}
+
+\author{Gemini (Google DeepMind)}
+\address{Google DeepMind}
+
+\subjclass[2020]{Primary 46L37; Secondary 46L10, 18M20}
+\keywords{Subfactors, Jones index, type $\mathrm{II}_1$ factors, basic construction, higher relative commutants, finite depth, Bratteli diagrams, Temperley--Lieb algebra, dihedral composite subfactors, Diophantine gap decay}
+
+\begin{document}
+
+\begin{abstract}
+For each integer $n \ge 1$, let $I_n \subseteq \mathbb{R}$ denote the set of Jones indices $[M : N]$ of finite-index irreducible depth-$n$ type $\mathrm{II}_1$ subfactors $N \subseteq M$, let $I_{\le n} = \bigcup_{k=1}^n I_k$ denote the cumulative index set up to depth $n$, and let $\varepsilon_n = \inf \{|a - b| : a, b \in I_n,\, a \neq b\}$ and $\varepsilon_{\le n} = \inf \{|a - b| : a, b \in I_{\le n},\, a \neq b\}$ denote their minimum gaps. We resolve Questions 1 and 3 of the 2018 MathOverflow problem on the index set $I_3$ of irreducible depth-$3$ subfactors (leaving Question 2 on unit-interval counts open) and extend both answers unconditionally to every depth, simultaneously establishing the subfactor case of three higher-depth problems on index sets and tensor-product depth. First, by analyzing the finite-dimensional higher relative commutants $A_k = N' \cap M_{k-1}$ in the iterated Jones basic-construction tower and bounding their center dimensions by $z_k \le \lambda^{k-1}$ and the entries of their Bratteli inclusion matrices by $\sqrt{\lambda}$ at index $\lambda$, we prove that $I_n \cap (-\infty, R]$ and $I_{\le n} \cap (-\infty, R]$ are finite for every $n \ge 1$ and $R \in \mathbb{R}$; hence $I_n$ and $I_{\le n}$ have no accumulation point in $\mathbb{R}$, $I_n$ is closed, and every $\lambda \in I_n$ is a real algebraic integer satisfying $\lambda \ge 1$ (answering Question 1 affirmatively for $n = 3$ and all $n \ge 1$). Second, via spatial tensor products of standard basic constructions and iterated Jones towers, we prove the multiplicative max-depth semigroup inclusion $I_m \cdot I_n \subseteq I_{\max(m, n)}$ for all $m, n \ge 1$. Third, using infinite-conjugacy-class group von Neumann algebras, cyclic crossed products, dihedral composite subfactors of index $4$, a harmonic projection-trace inequality on relative commutants, and the hyperfinite path-model subfactor of graph $A_4$, we establish $I_1 = \{1\}$, $I_2 = \mathbb{Z}_{\ge 2}$, $I_{\le 2} = \mathbb{Z}_{\ge 1}$, $\varepsilon_2 = \varepsilon_{\le 2} = 1$, $4 m \in I_n$ for all $n \ge 2$ and $m \ge 1$, and $\min I_3 = (3 + \sqrt{5}) / 2$. Fourth, combining the semigroup inclusion with Fibonacci approximations to $(3 + \sqrt{5}) / 2$, we prove that for every $X \ge 7$ there exist distinct $a, b \in I_3 \cap [1, X]$ with $|a - b| < 14 / X$, and for every $n \ge 3$ and $X \ge 28$ there exist distinct $a, b \in I_n \cap [1, X]$ with $|a - b| < 224 / X$. Consequently $\varepsilon_n = \varepsilon_{\le n} = 0$ for all $n \ge 3$ (answering Question 3 negatively) and, for every $n \ge 2$, the strict positivity $\varepsilon_n > 0$ (equivalently $\varepsilon_{\le n} > 0$) holds precisely when $n = 2$. All definitions, analytic and algebraic constructions, and main theorems are formalized and verified from first principles in Lean using Mathlib.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+\subsection{Problem Statement and Historical Context}
+
+Since the discovery by Jones \cite{ref6} that the index $[M : N]$ of an inclusion $N \subseteq M$ of type $\mathrm{II}_1$ factors is quantized to $\{4 \cos^2(\pi / m) : m \ge 3\}$ below $4$ and fills the half-line $[4, \infty)$ above $4$, a central theme in operator algebras and tensor categories has been to understand how structural finiteness conditions restrict the set of realizable indices above $4$. For a finite-index inclusion $N \subseteq M$ of type $\mathrm{II}_1$ factors, iterating the GNS basic construction produces the Jones tower
+
+\begin{equation}\label{eq:1}
+N = M_{-1} \subseteq M_0 = M \subseteq M_1 \subseteq M_2 \subseteq \ldots,
+\end{equation}
+
+whose higher relative commutants $A_0 = N' \cap N = Z(N)$ and $A_{k+1} = N' \cap M_k$ ($k \ge 0$) are finite-dimensional complex $\mathrm{C}^{\ast}$-algebras encoding the standard invariant and principal graph of the subfactor \cite{ref5,ref6,ref10,ref11,ref12}. The subfactor $N \subseteq M$ is \emph{irreducible} when $A_1 = N' \cap M = \mathbb{C} \cdot 1$, and has \emph{finite depth} $n \ge 1$ when $n$ is the least positive integer at which the center dimensions $z_k = \dim_{\mathbb{C}} Z(A_k)$ satisfy $z_{n-1} = z_{n+1}$, meaning that no new simple summands appear at step $n + 1$ of the Bratteli tower and the principal graph has radius $n$ from its base vertex \cite{ref5}.
+
+For each integer $n \ge 1$, let $I_n \subseteq \mathbb{R}$ denote the set of Jones indices of finite-index irreducible depth-$n$ type $\mathrm{II}_1$ subfactors, and let
+
+\begin{equation}\label{eq:2}
+I_{\le n} = \bigcup_{k=1}^n I_k, \qquad \varepsilon_n = \inf \{|a - b| : a, b \in I_n,\; a \neq b\}, \qquad \varepsilon_{\le n} = \inf \{|a - b| : a, b \in I_{\le n},\; a \neq b\}.
+\end{equation}
+
+At the lowest depths, $I_1 = \{1\}$ records the trivial inclusion $N = M$, while every finite-index irreducible depth-$2$ type $\mathrm{II}_1$ subfactor has integer index $d \ge 2$ (and in fact arises as a crossed product by a finite-dimensional Kac algebra \cite{ref7,ref13}), whereas outer crossed products by finite cyclic groups realize every integer $d \ge 2$, giving $I_2 = \mathbb{Z}_{\ge 2}$, $I_{\le 2} = \mathbb{Z}_{\ge 1}$, and $\varepsilon_2 = \varepsilon_{\le 2} = 1$.
+
+At depth $3$ and beyond, irrational algebraic integers enter $I_n$, beginning with the Jones $A_4$ subfactor of index $4 \cos^2(\pi / 5) = (3 + \sqrt{5}) / 2 \in I_3$ \cite{ref6}, and the global arithmetic and spacing of $I_n$ change markedly. On 15 August 2018 (edited 20 August 2018), Sebastien Palcoux \cite{ref9} posed three questions on the set $I_3$ of indices of irreducible depth-$3$ subfactors:
+
+- \textbf{Question 1.} Verify that $I_3$ has no accumulation point in $\mathbb{R}$.
+
+- \textbf{Question 2.} Determine whether $|I_3 \cap [x - 1, x]| \le x$ holds for all sufficiently large $x \in \mathbb{R}$.
+
+- \textbf{Question 3.} Determine whether the minimum gap $\varepsilon_3 = \inf \{|a - b| : a, b \in I_3,\, a \neq b\}$ is strictly positive.
+
+In \cite{ref9}, Sebastien Palcoux anticipated an affirmative answer to Question 1 (citing Ocneanu rigidity for fusion categories \cite{ref3}), a negative answer to Question 3, and observed that for depth $2$ the cumulative index set $\mathbb{Z}_{> 0}$ has minimum gap $\varepsilon_2 = 1 > 0$. More recently, Mainak Ghosh and Sebastien Palcoux \cite{ref4} (Section 13) revisited these questions for arbitrary finite depth $n$ in the broader framework of connected Frobenius subalgebras in unitary fusion categories: Speculation 13.15 predicts the multiplicative max-depth rule $I_m \cdot I_n \subseteq I_{\max(m, n)}$ under tensor product, Speculation 13.19 predicts that $I_n$ has no accumulation point for every finite $n$ (and exhibits a quadratic-growth lower bound on unit intervals at depth $4$ from products of distinct integer indices with fixed algebraic indices, contrasting with Question 2 at depth $3$), and Question 13.20 asks about the positivity or vanishing of the minimum gap at finite depth.
+
+\subsection{Main Results}
+
+Working directly with concrete von Neumann algebras on complex Hilbert spaces, faithful normal tracial states, standard GNS basic constructions, and iterated Jones towers, we settle Question 1 affirmatively for every finite depth $n \ge 1$, establish the multiplicative max-depth semigroup theorem $I_m \cdot I_n \subseteq I_{\max(m, n)}$ for all $m, n$, determine the exact low-depth sets $I_1$, $I_2$, $I_{\le 2}$, the exact minimum of $I_3$, and infinite families $4 \mathbb{Z}_{\ge 1} \subseteq I_n$ for all $n \ge 2$, and settle Question 3 negatively for $n = 3$ and every $n \ge 3$ with an explicit depth-uniform $O(1 / X)$ upper bound on the minimum gap in $I_n \cap [1, X]$ and a sharp positivity dichotomy across all $n \ge 2$. Throughout the paper, all Hilbert spaces are over $\mathbb{C}$ and $\varphi = (1 + \sqrt{5}) / 2$ denotes the golden ratio, so that $\varphi^2 = (3 + \sqrt{5}) / 2 \approx 2.61803$.
+
+\begin{theorem}[{Local finiteness, Question 1 for all depths, closedness, and algebraic integrality; Section 3}]\label{thm:1.1}
+For every integer $n \ge 1$ and every $R \in \mathbb{R}$, the sets $I_n \cap (-\infty, R]$ and $I_{\le n} \cap (-\infty, R]$ are finite. Consequently:
+
+\end{theorem}
+
+1. *For every $n \ge 1$ and every $x \in \mathbb{R}$, $x$ is not an accumulation point of $I_n$ and not an accumulation point of $I_{\le n}$. In particular, $I_3$ has no accumulation point in $\mathbb{R}$, answering Question 1 of \cite{ref9} in the affirmative.*
+
+2. *For every $n \ge 1$, $I_n$ is a closed discrete subset of $\mathbb{R}$.*
+
+3. *For every $n \ge 1$, every $\lambda \in I_n$ is a real algebraic integer (monic integral over $\mathbb{Z}$) satisfying $\lambda \ge 1$.*
+
+Note that Theorem~\ref{thm:1.1} bypasses Ocneanu rigidity altogether: rather than classifying fusion categories with a given fusion ring (which guarantees only finitely many equivalence classes per fusion ring and still requires bounding the rank and multiplicities of the principal graph in terms of $\lambda$ and $n$), our proof establishes directly from the reflected Jones projections in the tower that every $\lambda \in I_n$ is the unique positive-eigenvector eigenvalue of $\Lambda_{n-1} \Lambda_{n-1}^{\mathsf{T}}$ for a nonnegative integer matrix $\Lambda_{n-1}$ of size $z_{n-1} \times z_n$ with $1 \le z_{n-1} \le \max(1, \lambda^{n-2})$, $1 \le z_n \le \lambda^{n-1}$, and all entries at most $\sqrt{\lambda}$. Only finitely many such integer matrices exist for $\lambda \le R$, and each is monic integral of degree at most $z_n$.
+
+\begin{theorem}[{Multiplicative max-depth semigroup law; Section 4}]\label{thm:1.2}
+For all $m, n \in \mathbb{N}$, if $a \in I_m$ and $b \in I_n$, then $a b \in I_{\max(m, n)}$.
+
+\end{theorem}
+
+\begin{theorem}[{Exact low-depth index sets, dihedral realizations, and minimal depth-$3$ index; Sections 5 and 6}]\label{thm:1.3}
+The index sets $I_n$ satisfy:
+
+\end{theorem}
+
+1. *$I_1 = \{1\}$, $I_2 = \{d \in \mathbb{N} : d \ge 2\}$, $I_{\le 2} = \{d \in \mathbb{N} : d \ge 1\}$, and $\varepsilon_2 = \varepsilon_{\le 2} = 1$.*
+
+2. *For every integer $n \ge 2$ and every integer $m \ge 1$, one has $4 m \in I_n$. In particular, $I_n$ is infinite for every $n \ge 2$.*
+
+3. *The least element of $I_3$ is $\min I_3 = (3 + \sqrt{5}) / 2 = \varphi^2 = 4 \cos^2(\pi / 5)$.*
+
+\begin{theorem}[{Uniform $O(1 / X)$ gap decay, Question 3 for all $n \ge 3$, and exact gap dichotomy; Section 7}]\label{thm:1.4}
+The following statements hold:
+
+\end{theorem}
+
+1. *(Depth-$3$ gap decay.) For every real $X \ge 7$, there exist $a, b \in I_3$ with $a \le X$, $b \le X$, $a \neq b$, and $|a - b| < 14 / X$.*
+
+2. *(Depth-uniform gap decay.) For every integer $n \ge 3$ and every real $X \ge 28$, there exist $a, b \in I_n$ with $a \le X$, $b \le X$, $a \neq b$, and $|a - b| < 224 / X$.*
+
+3. *(Vanishing minimum gap and Question 3.) For every integer $n \ge 3$, one has $\varepsilon_n = 0$ and $\varepsilon_{\le n} = 0$. In particular, $\varepsilon_3 = 0$, so $0 < \varepsilon_3$ is false, answering Question 3 of \cite{ref9} in the negative.*
+
+4. *(Sharp positivity dichotomy.) For every integer $n \ge 2$, one has $0 < \varepsilon_n$ precisely when $n = 2$, and $0 < \varepsilon_{\le n}$ precisely when $n = 2$.*
+
+The mechanism behind Theorem~\ref{thm:1.4} is transparent and completely constructive. Since $\varphi^2 \in I_3$ by Theorem~\ref{thm:1.3}(3), Theorem~\ref{thm:1.2} gives $\varphi^4 = \varphi^2 \cdot \varphi^2 \in I_3$; combining this with $I_1 \cup I_2 = \mathbb{Z}_{\ge 1}$ from Theorem~\ref{thm:1.3}(1) and Theorem~\ref{thm:1.2} again places the two sequences
+
+\begin{equation}\label{eq:3}
+a_r = F_{r+2}\, \varphi^2 \in I_3, \qquad b_r = F_r\, \varphi^4 \in I_3 \qquad (r \ge 1),
+\end{equation}
+
+where $(F_k)_{k \ge 0}$ is the Fibonacci sequence ($F_0 = 0$, $F_1 = 1$, $F_{k+2} = F_k + F_{k+1}$), inside $I_3$. Because $\varphi^2 = \varphi + 1$, the Fibonacci recurrence cancels the integer and $\sqrt{5}$ parts against one another to yield the exact alternating identity $a_r - b_r = (-1)^r \varphi^{2 - r}$, while $\max(a_r, b_r) \sim \varphi^{r + 4} / \sqrt{5}$, giving a height-times-gap product converging to $\varphi^6 / \sqrt{5} = (9 + 4 \sqrt{5}) / \sqrt{5} = 4 + 9 / \sqrt{5} \approx 8.02492$ and bounded across every scale $X \ge 7$ by $\varphi^{2-r} \max(a_{r+1}, b_{r+1}) < 14$ (with worst case $2 \varphi^4 = 7 + 3 \sqrt{5} \approx 13.70820 < 14$ at $r = 2$). Finally, for any $n \ge 3$, multiplying $a_r$ and $b_r$ by the dihedral index $4 \in I_n$ from Theorem~\ref{thm:1.3}(2) transports the pairs directly into $I_{\max(n, 3)} = I_n$ by Theorem~\ref{thm:1.2}, preserving depth $n$ and multiplying both height and gap by $4$, which scales the height-times-gap constant by $16$ from $14$ to $224$ uniformly in $n$.
+
+\subsection{Scope, Conventions, and Attribution}
+
+Several points of scope and attribution deserve explicit mention.
+
+1. *Type $\mathrm{II}_1$ subfactor setting and extremality.* We formulate all definitions and theorems for finite-index irreducible inclusions $N \subseteq M$ of type $\mathrm{II}_1$ factors (not assumed separable or hyperfinite in the upper-bound and semigroup results, while all explicit realizations in Theorems 1.3 and 1.4 are constructed on separable Hilbert spaces). By classical results of Pimsner and Popa \cite{ref10}, Popa \cite{ref11,ref12}, and Longo \cite{ref7}, every finite-depth type $\mathrm{II}_1$ subfactor is automatically extremal, so its Jones index $[M : N]$ coincides with the square $\|\Gamma\|^2$ of the norm of its principal graph and with the minimal index in the type $\mathrm{III}$ / unitary fusion category sense (and conversely every finite-depth standard invariant is realized by a type $\mathrm{II}_1$ subfactor \cite{ref11,ref12}). In Ghosh and Palcoux \cite{ref4} (Section 13), Speculations 13.15 and 13.19 and Question 13.20 are phrased more generally for connected Frobenius subalgebras in unitary tensor categories; Theorems 1.1, 1.2, and 1.4 resolve the finite-index irreducible type $\mathrm{II}_1$ subfactor setting unconditionally without assuming that categorical comparison.
+
+2. \emph{Exact depth versus cumulative depth.} In \cite{ref9}, the trivial subfactor index $1$ (exact depth $1$) is grouped into $I_2 = \mathbb{Z}_{> 0}$; under exact depth one has $I_1 = \{1\}$ and $I_2 = \mathbb{Z}_{\ge 2}$, with $I_{\le 2} = \mathbb{Z}_{\ge 1}$. Both $I_2$ and $I_{\le 2}$ have identical minimum gap $1$, and we prove both the exact-depth theorems (for $I_n$ and $\varepsilon_n$) and their cumulative counterparts (for $I_{\le n}$ and $\varepsilon_{\le n}$) throughout. For $n = 1$, the gap set of $I_1 = \{1\}$ is empty (so under the standard real convention $\inf \emptyset = 0$ one has $\varepsilon_1 = \varepsilon_{\le 1} = 0$ trivially); the non-degenerate dichotomy in Theorem~\ref{thm:1.4}(4) is therefore stated for $n \ge 2$, where every $I_n$ and $I_{\le n}$ is infinite by Theorem~\ref{thm:1.3}(2).
+
+3. \emph{Status of Question 2.} Question 2 of \cite{ref9}, namely whether $|I_3 \cap [x - 1, x]| \le x$ for all sufficiently large $x$, remains open. Notice that the pair construction in Theorem~\ref{thm:1.4} produces $O(\log X)$ elements up to $X$ (and products $m \varphi^{2k}$ for $m, k \ge 1$ contribute only $O(\log x)$ elements per unit interval $[x - 1, x]$, since a given power $\varphi^{2k} > 1$ has at most one integer multiple in $[x - 1, x]$), which is entirely compatible with Question 2 while creating exponentially small gaps when two distinct powers $\varphi^2$ and $\varphi^4$ have nearly coincident integer multiples. Moreover, although Question 3 was motivated in \cite{ref9} alongside Question 1 and Question 2, the minimum gap $\varepsilon_n$ is unconditionally well-defined and the proof of Theorem~\ref{thm:1.4} does not depend on Question 2.
+
+4. \emph{Relation to classical subfactor theory.} Our arguments synthesize classical constructions of Murray and von Neumann \cite{ref8} (infinite-conjugacy-class group factors), Takesaki \cite{ref14} (tracial GNS theory and spatial tensor products), Jones \cite{ref6} (basic construction, index quantization below $4$, and the $A_4$ subfactor), Pimsner and Popa \cite{ref10} (conditional expectations, Pimsner--Popa bases, and trace inequalities), Wenzl \cite{ref15} and Goodman, de la Harpe, and Jones \cite{ref5} (path-algebra models, Jones--Wenzl idempotents, and Bratteli--Perron--Frobenius towers), and Bisch \cite{ref1} and Bisch and Haagerup \cite{ref2} (composite group-subgroup subfactors $R^{P_0} \subseteq R \rtimes P_1$ for dihedral groups). The new contributions of this work are (a) the direct elementary matrix-counting proof of Theorem~\ref{thm:1.1} with the explicit sharp-exponent bound $z_k \le \lambda^{k-1}$ valid for all $n \ge 1$ without Ocneanu rigidity; (b) the synthesis of the tensor-product max-depth semigroup law, the $A_4$ and dihedral realizations, and Fibonacci Diophantine approximation to resolve Question 3 of \cite{ref9} for all $n \ge 3$ with explicit depth-uniform $O(1 / X)$ gap decay and the exact dichotomy of Theorem~\ref{thm:1.4}; and (c) the complete, self-contained formalization of this entire operator-algebraic development from first principles in Lean without assuming any external subfactor or fusion-category theorems.
+
+The rest of the paper follows the architecture of the formalization. Section 2 sets up von Neumann algebras, faithful normal tracial states, GNS representations, conditional expectations, standard basic constructions, Jones towers, and depth, and establishes uniqueness of the Jones index and the Markov extension criterion. Section 3 develops the finite-dimensional Bratteli decomposition and Perron--Frobenius reflection theory of higher relative commutants and proves Theorem~\ref{thm:1.1} together with the preliminary spectral constraints on $I_1$, $I_2$, and $I_3$. Section 4 constructs spatial tensor products of tracial von Neumann algebras, basic constructions, and Jones towers to prove Theorem~\ref{thm:1.2}. Section 5 constructs infinite-conjugacy-class group factors, cyclic crossed products, and Bisch--Haagerup dihedral towers to prove Theorem~\ref{thm:1.3}(1)--(2). Section 6 proves the harmonic projection-trace inequality on relative commutants and constructs the hyperfinite Jones $A_4$ path-model subfactor to prove Theorem~\ref{thm:1.3}(3). Section 7 carries out the Fibonacci gap analysis to prove Theorem~\ref{thm:1.4}, and Section 8 documents the Lean verification.
+
+\section{Tracial Type \texorpdfstring{$\mathrm{II}_1$}{II1} Subfactors, Basic Construction, and Jones Towers}
+
+\subsection{Definitions}
+
+Let $H$ be a complex Hilbert space and $\mathcal{B}(H)$ the $\mathrm{C}^{\ast}$-algebra of bounded $\mathbb{C}$-linear operators on $H$. A \emph{von Neumann algebra} on $H$ is a unital $\ast$-subalgebra $M \subseteq \mathcal{B}(H)$ equal to its double commutant $M''$ (with commutant $M' = \{y \in \mathcal{B}(H) : xy = yx \text{ for all } x \in M\}$). By von Neumann's bicommutant theorem \cite{ref14}, for any subset $S \subseteq \mathcal{B}(H)$ the generated von Neumann algebra is $\mathrm{vN}(S) = (S \cup S^{\ast})''$, the smallest von Neumann algebra containing $S$. We say that $M$ is a \emph{factor} if $H \neq \{0\}$ and $M \cap M' = \mathbb{C} \cdot 1_H$.
+
+\begin{definition}[{Faithful normal tracial state, type $\mathrm{II}_1$ factor, and irreducible subfactor}]\label{def:2.1}
+A \emph{faithful normal tracial state} on a von Neumann algebra $M \subseteq \mathcal{B}(H)$ is a $\mathbb{C}$-linear map $\tau : M \to \mathbb{C}$ satisfying: (i) $\tau(1) = 1$; (ii) $\tau(x^{\ast} x) \in [0, \infty)$ for all $x \in M$; (iii) $\tau(x^{\ast} x) = 0$ implies $x = 0$; (iv) $\tau(xy) = \tau(yx)$ for all $x, y \in M$; and (v) for every nonempty directed preordered set $I$, every net $(f_i)_{i \in I}$ of self-adjoint operators in $M$ such that $f_j - f_i \ge 0$ whenever $i \le j$, and every $x \in M$ with $f_i \xi \to x \xi$ in norm for all $\xi \in H$, one has $\tau(f_i) \to \tau(x)$. A von Neumann algebra $M$ is a *type $\mathrm{II}_1$ factor* if $M$ is a factor, $\dim_{\mathbb{C}} M = \infty$, and $M$ admits a faithful normal tracial state. An inclusion $N \subseteq M$ of von Neumann algebras on $H$ is an *irreducible type $\mathrm{II}_1$ subfactor* if $N$ and $M$ are type $\mathrm{II}_1$ factors with $N \subseteq M$ and $N' \cap M = \mathbb{C} \cdot 1_H$.
+
+\end{definition}
+
+Note that every vector state $x \mapsto \langle \Omega, x \Omega \rangle$ on $M$ is automatically normal in the sense of Definition~\ref{def:2.1}(v), since $f_i \Omega \to x \Omega$ directly implies $\langle \Omega, f_i \Omega \rangle \to \langle \Omega, x \Omega \rangle$. Moreover, a type $\mathrm{II}_1$ factor carries a \emph{unique} faithful normal tracial state (proved via spectral/functional-calculus projection halving and comparison in a factor; see Lemma~\ref{lem:2.5} below).
+
+\begin{definition}[{Standard basic construction and finite Jones index \cite{ref6,ref10}}]\label{def:2.2}
+Let $N \subseteq M$ be von Neumann algebras on $H$, let $M_0, M_1$ be von Neumann algebras on a complex Hilbert space $K$, let $\Phi : M \xrightarrow{\sim} M_0$ be a unital $\ast$-algebra isomorphism, let $\Omega \in K$, and let $\lambda \in \mathbb{R}$. Define the closed \emph{Jones subspace} and orthogonal \emph{Jones projection}
+
+\end{definition}
+
+\begin{equation}\label{eq:4}
+U_N = \overline{\mathrm{span}_{\mathbb{C}}\{\Phi(x) \Omega : x \in N\}} \subseteq K, \qquad e_N = P_{U_N} \in \mathcal{B}(K).
+\end{equation}
+
+The tuple $(N, M, M_0, M_1, \Phi, \Omega, \lambda)$ is a \emph{standard basic construction} of modulus $\lambda$ if: (i) $\lambda > 0$ and $N \subseteq M$; (ii) $\{\Phi(x) \Omega : x \in M\}$ is dense in $K$; (iii) there exists a faithful normal tracial state $\tau$ on $M$ such that $\langle \Omega, \Phi(x) \Omega \rangle = \tau(x)$ for all $x \in M$; (iv) $M_1 = \mathrm{vN}(M_0 \cup \{e_N\})$; (v) $M_1$ is a type $\mathrm{II}_1$ factor; and (vi) there exists a faithful normal tracial state $\tau_1$ on $M_1$ satisfying $\tau_1(\Phi(x)) = \langle \Omega, \Phi(x) \Omega \rangle$ and the Markov relation $\tau_1(\Phi(x) e_N) = \lambda^{-1} \langle \Omega, \Phi(x) \Omega \rangle$ for all $x \in M$. We say that $N \subseteq M$ has \emph{Jones index} $\lambda$ (written $[M : N] = \lambda$) if $N$ and $M$ are type $\mathrm{II}_1$ factors with $N \subseteq M$ admitting a standard basic construction of modulus $\lambda$.
+
+\begin{definition}[{Jones tower, higher relative commutants, and depth \cite{ref5,ref6}}]\label{def:2.3}
+An \emph{iterated Jones tower} of index $\lambda$ for $N \subseteq M$ consists of complex Hilbert spaces $(K_k)_{k \ge 0}$, von Neumann algebras $P_k \subseteq M_k$ on $K_k$, a base unital $\ast$-isomorphism $\Phi_{\mathrm{base}} : M \xrightarrow{\sim} M_0$ carrying $N$ onto $P_0$, step unital $\ast$-isomorphisms $\Phi_k : M_k \xrightarrow{\sim} P_{k+1}$, and vectors $\Omega_k \in K_{k+1}$ such that $(P_k, M_k, P_{k+1}, M_{k+1}, \Phi_k, \Omega_k, \lambda)$ is a standard basic construction for every $k \ge 0$. Let $B_0 = P_0 \subseteq M_0$ and inductively $B_{k+1} = \Phi_k(B_k) \subseteq M_{k+1}$ denote the transported image of $N$ in $M_k$, set $A_{k+1} = B_k' \cap M_k$ for the higher relative commutant at level $k$, and define the center dimensions
+
+\end{definition}
+
+\[
+z_0 = \dim_{\mathbb{C}} Z(N), \qquad z_{k+1} = \dim_{\mathbb{C}} Z(A_{k+1}) \quad (k \ge 0).
+\]
+
+An inclusion $N \subseteq M$ of type $\mathrm{II}_1$ factors has \emph{depth} $n$ if $n \ge 1$, $N \subseteq M$, and there exist $\lambda \in \mathbb{R}$ and an iterated Jones tower of index $\lambda$ for $N \subseteq M$ such that $z_{n-1} = z_{n+1}$ and $z_{k-1} \neq z_{k+1}$ for all $1 \le k < n$. The index set $I_n$ consists of all $\lambda \in \mathbb{R}$ for which there exists an irreducible type $\mathrm{II}_1$ subfactor $N \subseteq M$ having Jones index $\lambda$ and depth $n$; the cumulative set $I_{\le n}$ and the minimum gaps $\varepsilon_n, \varepsilon_{\le n}$ are then given by (2).
+
+\subsection{Tracial GNS Representation, Conditional Expectation, and Markov Extensions}
+
+We summarize the foundational analytic lemmas for tracial von Neumann algebras used throughout Sections 3--6. Let $M \subseteq \mathcal{B}(H)$ be a von Neumann algebra with a faithful normal tracial state $\tau$.
+
+First, by positivity and faithfulness of $\tau$, $(x, y) \mapsto \tau(x^{\ast} y)$ is a complex inner product on $M$; denote by $L^2(M, \tau)$ its Hilbert-space completion and by $\widehat{x} \in L^2(M, \tau)$ the image of $x \in M$, with cyclic separating unit vector $\Omega = \widehat{1}$. Using the continuous functional calculus on self-adjoint elements, for any $a \in M$ the operator $\|a\|^2 1 - a^{\ast} a$ is positive, hence equals $b^{\ast} b$ for its positive square root $b \in M$; thus $\tau(x^{\ast} a^{\ast} a x) = \tau((ax)^{\ast} ax) \le \|a\|^2 \tau(x^{\ast} x)$, so left multiplication extends to a faithful unital $\ast$-representation $\pi_{\tau} : M \to \mathcal{B}(L^2(M, \tau))$ with $\|\pi_{\tau}(a)\| = \|a\|$ and $\langle \Omega, \pi_{\tau}(a) \Omega \rangle = \tau(a)$, while the involution $x \mapsto x^{\ast}$ is isometric ($\tau(x x^{\ast}) = \tau(x^{\ast} x)$) and extends to the conjugate-linear antiunitary Tomita involution $J_{\tau} : L^2(M, \tau) \to L^2(M, \tau)$ satisfying $J_{\tau}^2 = 1$, $J_{\tau} \Omega = \Omega$, and $J_{\tau} \pi_{\tau}(a) J_{\tau} \widehat{x} = \widehat{x a^{\ast}}$ \cite{ref14}.
+
+\begin{lemma}[{Standard GNS image, Kaplansky approximation, and conditional expectation \cite{ref10,ref14}}]\label{lem:2.4}
+Let $(M, \tau)$ be a tracial von Neumann algebra and $A \subseteq M$ a unital $\ast$-subalgebra with $\mathrm{vN}(A) = M$.
+
+\end{lemma}
+
+1. *The GNS image $M_0 = \pi_{\tau}(M)$ is a von Neumann algebra on $L^2(M, \tau)$, equal to $\mathrm{vN}(\pi_{\tau}(A))$ and to $(J_{\tau} \pi_{\tau}(M) J_{\tau})'$. In particular, for any $x \in M$ and $\varepsilon > 0$ there exists $a \in A$ with $\tau((x - a)^{\ast} (x - a)) < \varepsilon$, and if $(M^{(1)}, \tau^{(1)}), (M^{(2)}, \tau^{(2)})$ contain generating unital $\ast$-subalgebras spanned by multiplicative families with identical $\tau$-moments, then $\pi_{\tau^{(1)}}$ and $\pi_{\tau^{(2)}}$ induce a trace-preserving unital $\ast$-isomorphism $M^{(1)} \xrightarrow{\sim} M^{(2)}$.*
+
+2. *For every von Neumann subalgebra $N \subseteq M$, the orthogonal projection $e_N$ onto $L^2(N, \tau) \subseteq L^2(M, \tau)$ determines a unique $\tau$-preserving conditional expectation $E_N : M \to N$ satisfying $e_N \pi_{\tau}(x) e_N = \pi_{\tau}(E_N(x)) e_N$, $\tau(y E_N(x)) = \tau(yx)$ for all $y \in N$, $E_N(y_1 x y_2) = y_1 E_N(x) y_2$, $E_N(x^{\ast} x) \ge 0$, and $J_{\tau} e_N = e_N J_{\tau}$. Moreover, $\mathrm{vN}(M_0 \cup \{e_N\}) = (J_{\tau} \pi_{\tau}(N) J_{\tau})'$, so $\mathrm{vN}(M_0 \cup \{e_N\})$ is a factor whenever $N$ is a factor (and is infinite-dimensional whenever $M$ is).*
+
+3. *Every unital $\ast$-isomorphism $\Psi : M \xrightarrow{\sim} \widetilde{M}$ between von Neumann algebras transfers faithfulness, positivity, and directed SOT-normality of tracial states (so $\tau \circ \Psi^{-1}$ is a faithful normal tracial state on $\widetilde{M}$), using Cayley-transform Kaplansky approximation $t \mapsto 2 t (1 + t^2)^{-1}$ on self-adjoint elements and uniform boundedness of monotone positive nets.*
+
+\begin{proof}[{Proof sketch}]
+For (1), given $T \in (J_{\tau} \pi_{\tau}(M) J_{\tau})'$, put $\xi = T \Omega$; one first assumes $T = T^{\ast}$ and applies the Cayley transform $c = 2 T (1 + T^2)^{-1}$ to produce bounded approximants $a_k \in M$ in strong operator topology via the Riesz representation theorem and the trace-normality of $\tau$, proving that $M_0$ contains every operator commuting with the right action and equals $\mathrm{vN}(\pi_{\tau}(A))$. For (2), if $x \in M$ then $e_N \widehat{x}$ defines a right-$N$-modular vector in $L^2(N, \tau)$ bounded in operator norm by $\|x\|$ (via positivity of $\|x\|^2 1 - x^{\ast} x$), hence equals $\widehat{E_N(x)}$ for a unique $E_N(x) \in N$ by (1); the commutant identity $(M_0 \cup \{e_N\})' = J_{\tau} \pi_{\tau}(N) J_{\tau}$ follows because an operator commuting with $M_0$ has the form $J_{\tau} \pi_{\tau}(z) J_{\tau}$ ($z \in M$), and commuting with $e_N$ forces $z = E_N(z) \in N$. For (3), any unital $\ast$-isomorphism preserves spectra and hence $\mathrm{C}^{\ast}$-positivity $a^{\ast} a$; the pullback functional inherits faithfulness and traciality immediately, and for a monotone increasing positive net $(g_i)$ in $\widetilde{M}$ converging strongly to $g \in \widetilde{M}$, the pullback net $f_i = \Psi^{-1}(g_i) \le \Psi^{-1}(g)$ is monotone and norm-bounded, hence has a unique strong limit $f \le \Psi^{-1}(g)$ in $M$; transporting the positive residual $\Psi^{-1}(g) - f$ back along $\Psi$ and testing vector states shows $f = \Psi^{-1}(g)$, whence $\tau(f_i) \to \tau(\Psi^{-1}(g))$ by normality of $\tau$.
+
+\end{proof}
+
+\begin{lemma}[{Index uniqueness, Pimsner--Popa inequality, and Markov extension criterion \cite{ref6,ref10}}]\label{lem:2.5}
+Let $N \subseteq M$ be type $\mathrm{II}_1$ factors.
+
+\end{lemma}
+
+1. *(Uniqueness and pull-down.) If $(N, M, M_0, M_1, \Phi, \Omega, \lambda)$ is a standard basic construction with traces $\tau, \tau_1$, then $\lambda \ge 1$, the Pimsner--Popa inequality $E_N(x) \ge \lambda^{-1} x$ holds for every positive $x \in M$, every element $z \in M_1$ admits a unique pull-down $x \in M$ with $z e_N = \Phi(x) e_N$ (namely $x = \lambda \Phi^{-1}(E_{M_0}(z e_N))$), the corner $e_N M_1 e_N$ equals $\Phi(N) e_N$, and any second standard basic construction for $N \subseteq M$ of modulus $\mu$ satisfies $\mu = \lambda$. Furthermore, every factor admits at most one faithful normal tracial state.*
+
+2. *(Markov extension to standard basic construction.) Suppose $N \subseteq M \subseteq Q$ are von Neumann algebras with $Q$ a type $\mathrm{II}_1$ factor carrying a faithful normal tracial state $\tau_Q$, $\lambda > 0$, and $e \in Q$ a self-adjoint projection satisfying: (a) $Q = \mathrm{vN}(M \cup \{e\})$; (b) $\tau_Q(x e) = \lambda^{-1} \tau_Q(x)$ for all $x \in M$; (c) $e y = y e$ for all $y \in N$; (d) for every $x \in M$ there exists $y \in N$ with $e x e = y e$; and (e) there exists a finite family $w_1, \ldots, w_m \in M$ such that $\sum_{j=1}^m w_j e w_j^{\ast} = 1$. Then passing to the GNS space $K = L^2(M, \tau_Q|_M)$ yields a standard basic construction $(N, M, M_0, M_1, \Phi, \Omega, \lambda)$ together with a trace-preserving unital $\ast$-isomorphism $\Psi : Q \xrightarrow{\sim} M_1$ satisfying $\Psi|_M = \Phi$ and $\Psi(e) = e_N$.*
+
+\begin{proof}[{Proof sketch}]
+In (1), testing $\tau_1(\Phi(x) (1 - e_N)) = (1 - \lambda^{-1}) \tau(x) \ge 0$ at $x = 1$ gives $\lambda \ge 1$. For any self-adjoint projection $p \in M_1$ with $p \le e_N$, $p$ lies in $e_N M_1 e_N = \Phi(N) e_N$, so $p = \Phi(q) e_N$ for a unique projection $q \in N$ with $\tau_1(p) = \lambda^{-1} \tau(q)$. Comparing the corner estimate $\tau_1(e_N \Phi(x) e_N \cdot \Phi(y) e_N) = \lambda^{-1} \tau(E_N(x) y)$ against $\tau_1(\Phi(x)^{1/2} e_N \Phi(x)^{1/2} \cdot \Phi(y)) \le \tau_1(\Phi(x) \Phi(y))$ yields $E_N(x) \ge \lambda^{-1} x$ for all $x \ge 0$ in $M$, with $\lambda^{-1}$ equal to the largest constant $c$ for which $E_N(x) \ge c x$ holds on $M_+$ (since in a standard basic construction, compressing a projection $e_N$ shows no $c > \lambda^{-1}$ can hold), which depends only on $N \subseteq M$ and the unique trace $\tau$ of $M$. Thus $\mu = \lambda$. In (2), faithfulness of $\tau_Q$, conditions (b)--(d), and uniqueness of $E_N$ identify the $y \in N$ in (d) with $E_N(x)$ and imply that $x \mapsto x e$ is faithful on $M$. By (e), every $z \in Q$ equals $\sum_{j=1}^m (z w_j e) w_j^{\ast}$, and the map $\sum_j a_j e b_j \mapsto \sum_j \Phi(a_j) e_N \Phi(b_j)$ preserves all $\tau_Q$-inner products by (b) and (d), yielding a unital $\ast$-isomorphism $\Psi : Q \xrightarrow{\sim} M_1$ sending $e$ to $e_N$ and transporting $\tau_Q$ (via Lemma~\ref{lem:2.4}(3)) to the required Markov trace $\tau_1$ on $M_1$. Iteration of the standard basic construction holds immediately whenever a subfactor carries a finite Pimsner--Popa cover as in (e): at the next step, $M_1$ is covered over $M_0$ by $e_N$ via the images of the basis elements multiplied by $\lambda^{1/2}$, producing a full Jones tower.
+
+\end{proof}
+
+\section{Bratteli--Perron--Frobenius Rigidity and Question 1}
+
+\subsection{Finite-Dimensionality and Reflected Bratteli Package}
+
+We now analyze the higher relative commutants $A_k$ in an iterated Jones tower $T$ of index $\lambda > 0$ for an inclusion $N \subseteq M$ of type $\mathrm{II}_1$ factors (Definition~\ref{def:2.3}). First, using the Pimsner--Popa inequality $E_{P_k}(x) \ge \lambda^{-1} x$ from Lemma~\ref{lem:2.5}(1) inductively down the tower, the conditional expectation $E_{B_k} : M_k \to B_k$ satisfies $E_{B_k}(x) \ge \lambda^{-(k+1)} x$ for all $x \ge 0$ in $M_k$. For any self-adjoint projection $p \in A_{k+1} = B_k' \cap M_k$ with $p \neq 0$, the element $E_{B_k}(p)$ lies in $B_k \cap B_k' = Z(B_k) = \mathbb{C} \cdot 1$ (because $N \cong B_k$ is a factor), hence equals $\tau_{M_k}(p) \cdot 1$; applying $E_{B_k}(p) \ge \lambda^{-(k+1)} p$ and evaluating at a unit vector in the range of $p$ gives the uniform trace quantum
+
+\begin{equation}\label{eq:5}
+\tau_{M_k}(p) \ge \lambda^{-(k+1)} \qquad \text{for every nonzero projection } p \in A_{k+1}.
+\end{equation}
+
+Consequently, by (5), any pairwise orthogonal family of nonzero projections in $A_{k+1}$ has size at most $\lfloor \lambda^{k+1} \rfloor$. Every nonzero projection in $A_{k+1}$ therefore decomposes as a finite orthogonal sum of minimal projections $f \in A_{k+1}$, and for each minimal projection $f$ the corner $f A_{k+1} f$ equals $\mathbb{C} \cdot f$ (by spectral projection splitting of self-adjoint elements in $f A_{k+1} f$, since $A_{k+1} = B_k' \cap M_k$ is a von Neumann algebra). Grouping minimal projections into equivalence classes under partial isometries in $A_{k+1}$ produces a complete finite multimatrix Artin--Wedderburn decomposition
+
+\begin{equation}\label{eq:6}
+A_k \cong \bigoplus_{i=1}^{z_k} M_{d_{k, i}}(\mathbb{C}) \qquad (k \ge 0),
+\end{equation}
+
+with $z_k = \dim_{\mathbb{C}} Z(A_k) \ge 1$ finite, explicit matrix units $\{e^{(k, i)}_{a, b}\}_{1 \le a, b \le d_{k, i}}$ in $A_k$, minimal central projections $c_{k, i} = \sum_{a=1}^{d_{k, i}} e^{(k, i)}_{a, a}$ summing to $1$, and minimal-projection trace vector $t_{k, i} = \tau(e^{(k, i)}_{1, 1}) > 0$ satisfying $\sum_{i=1}^{z_k} d_{k, i} t_{k, i} = 1$. For two consecutive levels $A_k \hookrightarrow A_{k+1}$ (via $\Phi_{k-1}$), decomposing each transported minimal projection $e^{(k, i)}_{1, 1}$ inside each central summand $c_{k+1, j} A_{k+1}$ defines the nonnegative integer Bratteli inclusion matrix $\Lambda_k \in M_{z_k \times z_{k+1}}(\mathbb{N})$.
+
+\begin{proposition}[{Tower Bratteli--reflection package \cite{ref5,ref6}}]\label{prop:3.1}
+Let $N \subseteq M$ be an inclusion of type $\mathrm{II}_1$ factors with an iterated Jones tower $T$ of index $\lambda > 0$. Then $\lambda \ge 1$, $z_0 = 1$, $1 \le z_k < \infty$ for all $k \ge 0$, and there exist trace vectors $t_k : \{1, \ldots, z_k\} \to (0, \infty)$ and inclusion matrices $\Lambda_k \in M_{z_k \times z_{k+1}}(\mathbb{N})$ for all $k \ge 0$ satisfying:
+
+\end{proposition}
+
+1. *(Base normalization and irreducibility.) $t_{0, 1} = 1$; if $N \subseteq M$ is irreducible, then $z_1 = 1$, $\Lambda_{0, 1, 1} = 1$, and $t_{1, 1} = 1$.*
+
+2. *(Trace propagation and non-degeneracy.) For every $k \ge 0$ and $i \in \{1, \ldots, z_k\}$,*
+
+\begin{equation}\label{eq:7}
+t_{k, i} = \sum_{j=1}^{z_{k+1}} \Lambda_{k, i, j}\, t_{k+1, j},
+\end{equation}
+
+*and every column of $\Lambda_k$ is nonzero (for every $j \in \{1, \ldots, z_{k+1}\}$ there exists $i$ with $\Lambda_{k, i, j} \ge 1$); by (7) and $t_k > 0$, every row of $\Lambda_k$ is also nonzero.*
+
+3. *(Basic-construction reflection.) For every $k \ge 0$, there exists an injective map $\nu_k : \{1, \ldots, z_k\} \hookrightarrow \{1, \ldots, z_{k+2}\}$ such that for all $i \in \{1, \ldots, z_k\}$ and $j \in \{1, \ldots, z_{k+1}\}$,*
+
+\begin{equation}\label{eq:8}
+t_{k+2, \nu_k(i)} = \lambda^{-1} t_{k, i}, \qquad \Lambda_{k+1, j, \nu_k(i)} = \Lambda_{k, i, j}.
+\end{equation}
+
+\begin{proof}
+Property (1) is immediate from $Z(N) = \mathbb{C} \cdot 1$ and, in the irreducible case, $A_1 = N' \cap M = \mathbb{C} \cdot 1$. In (2), identity~\eqref{eq:7} holds by applying $\tau_{k+1}$ to the orthogonal decomposition of $\Phi_{k-1}(e^{(k, i)}_{1, 1})$ into minimal projections of $A_{k+1}$ (using that $\Phi_{k-1}$ preserves trace), and if column $j$ of $\Lambda_k$ vanished then $\sum_{i, a} \Phi_{k-1}(e^{(k, i)}_{a, a}) c_{k+1, j} = 0$, contradicting $\sum_{i, a} e^{(k, i)}_{a, a} = 1$ and $c_{k+1, j} \neq 0$.
+
+For (3), at step $k \ge 0$ the Jones projection $e_{k+1} \in M_{k+1}$ commutes with $P_k$ (and hence with $B_{k+1}$), so $e_{k+1} \in A_{k+2}$; satisfies $e_{k+1} x e_{k+1} = E_{A_{k}}(x) e_{k+1}$ for $x \in A_{k+1}$ and $\tau_{k+1}(x e_{k+1}) = \lambda^{-1} \tau_k(x)$; and for each minimal projection $p_i = e^{(k, i)}_{1, 1} \in A_k$, the product $q_i = p_i e_{k+1}$ is a nonzero projection in $A_{k+2}$ of trace $\lambda^{-1} t_{k, i}$ whose corner is $q_i A_{k+2} q_i = p_i (e_{k+1} A_{k+2} e_{k+1}) p_i = (p_i A_k p_i) e_{k+1} = \mathbb{C} \cdot q_i$ by Lemma~\ref{lem:2.5}(1). Hence $q_i$ is a minimal projection of $A_{k+2}$, determining a unique simple summand $\nu_k(i) \in \{1, \ldots, z_{k+2}\}$ with $t_{k+2, \nu_k(i)} = \tau_{k+1}(q_i) = \lambda^{-1} t_{k, i}$. If $\nu_k(i_1) = \nu_k(i_2)$, the central support $c_{k, i_1} e_{k+1}$ and $q_{i_2}$ would have nonzero product in $c_{k+2, \nu_k(i_1)} A_{k+2}$, contradicting $c_{k, i_1} p_{i_2} = 0$ for $i_1 \neq i_2$ (as $c_{k, i_1}$ commutes with $e_{k+1}$ and the central support of $e_{k+1}$ in $A_{k+2}$ absorbs $c_{k, i_1} e_{k+1}$ cleanly via $q_{i_2} A_{k+2} q_{i_1} = p_{i_2} A_k p_{i_1} e_{k+1} = 0$); thus $\nu_k$ is injective. Finally, the multiplicity $\Lambda_{k+1, j, \nu_k(i)}$ equals $\dim_{\mathbb{C}} (e^{(k+1, j)}_{1, 1} A_{k+2} q_i)$, and the pull-down map $z \mapsto \lambda E_{A_{k+1}}(z)$ identifies $e^{(k+1, j)}_{1, 1} A_{k+2} p_i e_{k+1}$ linearly with $e^{(k+1, j)}_{1, 1} A_{k+1} p_i$, whose dimension is $\Lambda_{k, i, j}$.
+
+\end{proof}
+
+\subsection{Perron--Frobenius Cutoff, Sharp Dimension Bounds, and Proof of Theorem 1.1}
+
+\begin{proposition}[{Perron--Frobenius eigenrelation and uniform matrix bounds at depth $n$}]\label{prop:3.2}
+Let $n \ge 1$ and $\lambda \in I_n$. Then $\lambda \ge 1$ and there exist integers $z_{n-1}, z_n \ge 1$, a matrix $\Lambda \in M_{z_{n-1} \times z_n}(\mathbb{N})$, and a strictly positive vector $v \in (0, \infty)^{z_{n-1}}$ such that:
+
+\end{proposition}
+
+1. *$(\Lambda \Lambda^{\mathsf{T}}) v = \lambda v$ (and similarly $(\Lambda^{\mathsf{T}} \Lambda) w = \lambda w$ for a strictly positive vector $w \in (0, \infty)^{z_n}$).*
+
+2. *$z_{n-1} \le \lambda^{n-2}$ when $n \ge 2$ (and $z_0 = 1$ when $n = 1$), and $z_n \le \lambda^{n-1}$.*
+
+3. *Every entry of $\Lambda$ satisfies $\Lambda_{i, j}^2 \le \sum_{r=1}^{z_n} \Lambda_{i, r}^2 \le \lambda$.*
+
+4. *If $n = 1$, then $\lambda = 1$; if $n = 2$, then $z_1 = 1$ and $\lambda = \sum_{r=1}^{z_2} \Lambda_{1, r}^2$ is an integer satisfying $\lambda \ge 2$; and if $n = 3$, then $\lambda \ge (3 + \sqrt{5}) / 2$.*
+
+\begin{proof}
+Choose an irreducible depth-$n$ type $\mathrm{II}_1$ subfactor $N \subseteq M$ of index $\lambda$ and a depth-$n$ Jones tower $T$ of modulus $\lambda'$ for $N \subseteq M$. The base transition of $T$ is a standard basic construction for $N \subseteq M$, so $\lambda' = \lambda \ge 1$ by Lemma~\ref{lem:2.5}(1). Apply Proposition~\ref{prop:3.1} to $T$. Since $z_{n-1} = z_{n+1}$, the injective map $\nu_{n-1} : \{1, \ldots, z_{n-1}\} \hookrightarrow \{1, \ldots, z_{n+1}\}$ is a bijection. Putting $\Lambda = \Lambda_{n-1}$, $v = t_{n-1}$, and $w = t_n$, equations~\eqref{eq:7} and (8) give, for every $j \in \{1, \ldots, z_n\}$,
+
+\[
+w_j = \sum_{s=1}^{z_{n+1}} \Lambda_{n, j, s}\, t_{n+1, s} = \sum_{i=1}^{z_{n-1}} \Lambda_{n, j, \nu_{n-1}(i)}\, t_{n+1, \nu_{n-1}(i)} = \lambda^{-1} \sum_{i=1}^{z_{n-1}} \Lambda_{i, j}\, v_i,
+\]
+
+so $\Lambda^{\mathsf{T}} v = \lambda w$, while (7) at level $n - 1$ gives $\Lambda w = v$. Substituting $w = \lambda^{-1} \Lambda^{\mathsf{T}} v$ gives $(\Lambda \Lambda^{\mathsf{T}}) v = \lambda v$, and multiplying by $\Lambda^{\mathsf{T}}$ gives $(\Lambda^{\mathsf{T}} \Lambda) w = \lambda w$, proving (1).
+
+For (2), we prove by induction on $k \ge 1$ that $t_{k, j} \ge \lambda^{-(k-1)}$ for every $j \in \{1, \ldots, z_k\}$. At $k = 1$, irreducibility gives $z_1 = 1$ and $t_{1, 1} = 1 = \lambda^0$. Assuming the bound at level $k \ge 1$, pick for any $j \in \{1, \ldots, z_{k+1}\}$ an index $i \in \{1, \ldots, z_k\}$ with $\Lambda_{k, i, j} \ge 1$ by Proposition~\ref{prop:3.1}(2); then (7) at level $k + 1$ and (8) at level $k$ yield
+
+\begin{equation}\label{eq:9}
+t_{k+1, j} = \sum_{s=1}^{z_{k+2}} \Lambda_{k+1, j, s}\, t_{k+2, s} \ge \Lambda_{k+1, j, \nu_k(i)}\, t_{k+2, \nu_k(i)} = \Lambda_{k, i, j}\, \lambda^{-1} t_{k, i} \ge \lambda^{-1} \cdot \lambda^{-(k-1)} = \lambda^{-k}.
+\end{equation}
+
+On the other hand, since $d_{k, j} \ge 1$ in (6) (or directly by iterating (7) from $t_{1, 1} = 1$ with column positivity $\sum_i \Lambda_{r, i, j} \ge 1$), we have $\sum_{j=1}^{z_k} t_{k, j} \le \sum_{j=1}^{z_k} d_{k, j} t_{k, j} = 1$ for every $k \ge 1$. Combining this with (9) gives $z_k \lambda^{-(k-1)} \le 1$, hence $z_k \le \lambda^{k-1}$ for all $k \ge 1$. (Remark: the stronger heuristic $z_n \le \lambda^{n/2}$ fails already at $n = 3$ for bipartite trees of radius $2$, which have $\lambda = 2 d - 1$ and $z_3 = 1 + d(d - 1) \asymp \lambda^2 / 4 = \lambda^{n - 1} / 4$, showing that the exponent $n - 1$ in (9) is sharp.)
+
+For (3), the $i$-th coordinate of $(\Lambda \Lambda^{\mathsf{T}}) v = \lambda v$ reads $\sum_{i'=1}^{z_{n-1}} (\Lambda \Lambda^{\mathsf{T}})_{i, i'} v_{i'} = \lambda v_i$; since all entries of $\Lambda \Lambda^{\mathsf{T}}$ are nonnegative and $v_{i'} > 0$, keeping only the diagonal term $i' = i$ and dividing by $v_i > 0$ gives $\sum_{r=1}^{z_n} \Lambda_{i, r}^2 = (\Lambda \Lambda^{\mathsf{T}})_{i, i} \le \lambda$.
+
+Finally, for (4): if $n = 1$, then $z_0 = z_2 = 1$ and $\Lambda_0 = (1)$, so $\lambda = 1$. If $n = 2$, then $z_1 = 1$, $v = (1)$, and $\lambda = (\Lambda_1 \Lambda_1^{\mathsf{T}})_{1, 1} = \sum_{r=1}^{z_2} \Lambda_{1, r}^2 \in \mathbb{N}$; moreover $z_2 \neq z_0 = 1$ by minimality of depth $2$, so $z_2 \ge 2$ and each $\Lambda_{1, r} \ge 1$ by column positivity, giving $\lambda \ge 2$. If $n = 3$, assume for contradiction that $\lambda < (3 + \sqrt{5}) / 2 < 3$. By minimality of depth $3$, $z_2 \neq z_0 = 1$ and $z_3 \neq z_1 = 1$, so $z_2 \ge 2$ and $z_3 \ge 2$. Distinguished reflected vertices $u_0 = \nu_0(1) \in \{1, \ldots, z_2\}$ and $w_0 = \nu_1(1) \in \{1, \ldots, z_3\}$ satisfy $t_{2, u_0} = \lambda^{-1}$ and $\Lambda_{2, u, w_0} = \Lambda_{1, 1, u} \ge 1$ for all $u$. From $\sum_{u=1}^{z_2} \Lambda_{1, 1, u}^2 \le \lambda < 3$ and $z_2 \ge 2$, we are forced to have $z_2 = 2$ and $\Lambda_{1, 1, u_0} = \Lambda_{1, 1, u_1} = 1$ (writing $u_1 \neq u_0$). Then $t_{2, u_0} = \lambda^{-1}$ gives $\Lambda_{2, u_0, w} = 0$ for all $w \neq w_0$ (as $t_{2, u_0} = t_{3, w_0} + \sum_{w \neq w_0} \Lambda_{2, u_0, w} t_{3, w}$ and $t_{3, w_0} = \lambda^{-1}$). By column positivity and $z_3 \ge 2$, setting $S = \sum_{w \neq w_0} \Lambda_{2, u_1, w}^2 \in \mathbb{N}$ we have $S \ge 1$. Now $\Lambda = \Lambda_2$ satisfies
+
+\[
+\Lambda \Lambda^{\mathsf{T}} = \begin{pmatrix} 1 & 1 \\ 1 & 1 + S \end{pmatrix},
+\]
+
+whose positive-eigenvector relation $(\Lambda \Lambda^{\mathsf{T}}) t_2 = \lambda t_2$ reads $t_{2, u_0} + t_{2, u_1} = \lambda t_{2, u_0}$ and $t_{2, u_0} + (1 + S) t_{2, u_1} = \lambda t_{2, u_1}$, hence $(\lambda - 1)(\lambda - 1 - S) = 1$, or $\lambda^2 - (S + 2) \lambda + S = 0$. Since $S \ge 1$ and $\lambda > 1$, this yields $\lambda^2 - 3 \lambda + 1 = (S - 1)(\lambda - 1) \ge 0$, and because $\lambda > 1 > (3 - \sqrt{5}) / 2$ it follows that $\lambda \ge (3 + \sqrt{5}) / 2$, a contradiction.
+
+\end{proof}
+
+\begin{lemma}[{Uniqueness of positive-eigenvector eigenvalue}]\label{lem:3.3}
+Let $z \ge 1$ and let $S \in M_z(\mathbb{R})$ be symmetric ($S^{\mathsf{T}} = S$). If $S v_1 = \lambda_1 v_1$ and $S v_2 = \lambda_2 v_2$ with $v_1, v_2 \in (0, \infty)^z$, then $\lambda_1 = \lambda_2$.
+
+\end{lemma}
+
+\begin{proof}
+By symmetry, $\lambda_1 \langle v_1, v_2 \rangle = \langle S v_1, v_2 \rangle = \langle v_1, S v_2 \rangle = \lambda_2 \langle v_1, v_2 \rangle$, and $\langle v_1, v_2 \rangle = \sum_{i=1}^z v_{1, i} v_{2, i} > 0$.
+
+\end{proof}
+
+\begin{proof}[{Proof of Theorem~\ref{thm:1.1}}]
+Fix $n \ge 1$ and $R \in \mathbb{R}$. If $R < 1$, then $I_n \cap (-\infty, R] = \emptyset$ since $\lambda \ge 1$ for all $\lambda \in I_n$ by Proposition~\ref{prop:3.2}. Assume $R \ge 1$, and pick integers $Z \ge R^{n-1}$ and $B \ge \sqrt{R}$. Consider the finite set $\mathcal{M}$ of triples $(p, q, \Lambda)$ with $1 \le p \le Z$, $1 \le q \le Z$, and $\Lambda \in M_{p \times q}(\{0, 1, \ldots, B\})$. For each $\lambda \in I_n \cap (-\infty, R]$, Proposition~\ref{prop:3.2} provides $(z_{n-1}, z_n, \Lambda) \in \mathcal{M}$ and $v \in (0, \infty)^{z_{n-1}}$ with $(\Lambda \Lambda^{\mathsf{T}}) v = \lambda v$ (noting $\lambda^{n-2} \le \lambda^{n-1} \le R^{n-1} \le Z$ for $n \ge 2$, $z_0 = 1 \le Z$ for $n = 1$, and $\Lambda_{i, j} \le \sqrt{\lambda} \le \sqrt{R} \le B$). By Lemma~\ref{lem:3.3} applied to the symmetric matrix $S = \Lambda \Lambda^{\mathsf{T}}$, the map $\lambda \mapsto (z_{n-1}, z_n, \Lambda)$ from $I_n \cap (-\infty, R]$ to $\mathcal{M}$ is injective. Since $\mathcal{M}$ is finite, $I_n \cap (-\infty, R]$ is finite. It follows immediately that $I_{\le n} \cap (-\infty, R] = \bigcup_{k=1}^n (I_k \cap (-\infty, R])$ is also finite for every $n \ge 0$ and $R \in \mathbb{R}$.
+
+For any $x \in \mathbb{R}$, the open interval $(-\infty, x + 1)$ is a neighborhood of $x$ whose intersection with $I_n$ (respectively $I_{\le n}$) is a subset of the finite set $I_n \cap (-\infty, x + 1]$ (respectively $I_{\le n} \cap (-\infty, x + 1]$), hence finite; in a $T_1$ space no point with a neighborhood intersecting a set in a finite set can be an accumulation point, proving (1) (and in particular Question 1 of \cite{ref9} at $n = 3$). Consequently the derived set of $I_n$ is empty, so every cluster point of $I_n$ lies in $I_n$ and $I_n$ is closed, proving (2). Finally, for any $\lambda \in I_n$, let $S_{\mathbb{Z}} = \Lambda \Lambda^{\mathsf{T}} \in M_{z_{n-1}}(\mathbb{Z})$ and let $P(X) = \det(X I_{z_{n-1}} - S_{\mathbb{Z}}) \in \mathbb{Z}[X]$ be its characteristic polynomial. Then $P$ is monic, and in $M_{z_{n-1}}(\mathbb{R})$ the nonzero vector $v$ lies in $\ker(\lambda I - S)$, so $P(\lambda) = \det(\lambda I - S) = 0$ (via the adjugate identity $\mathrm{adj}(\lambda I - S) (\lambda I - S) = P(\lambda) I$ evaluated on $v \neq 0$). Hence $\lambda$ is integral over $\mathbb{Z}$ and $\lambda \ge 1$, proving (3).
+
+\end{proof}
+
+\section{Spatial Tensor-Product Towers and the Max-Depth Semigroup Law}
+
+To prove Theorem~\ref{thm:1.2}, we construct the spatial tensor product of Hilbert spaces, bounded operators, von Neumann algebras, faithful normal tracial states, standard basic constructions, and iterated Jones towers directly from $\ell^2$-bases.
+
+\subsection{Spatial Tensor Products and Tomita's Commutant Theorem}
+
+Given complex Hilbert spaces $H_1, H_2$ with orthonormal Hilbert bases $(b^{(1)}_i)_{i \in \mathcal{I}_1}$ and $(b^{(2)}_j)_{j \in \mathcal{I}_2}$ (which always exist by Zorn's lemma), we model the completed Hilbert tensor product as $H_1 \widehat{\otimes} H_2 = \ell^2(\mathcal{I}_1 \times \mathcal{I}_2, \mathbb{C})$, with elementary tensors $u \otimes v$ given by $(u \otimes v)_{(i, j)} = \langle b^{(1)}_i, u \rangle \langle b^{(2)}_j, v \rangle$ satisfying $\langle u_1 \otimes v_1, u_2 \otimes v_2 \rangle = \langle u_1, u_2 \rangle \langle v_1, v_2 \rangle$ and having dense linear span. Each $T \in \mathcal{B}(H_1)$ and $S \in \mathcal{B}(H_2)$ determine commuting left and right amplifications $T \otimes 1$ and $1 \otimes S$ on $H_1 \widehat{\otimes} H_2$ (acting fiberwise along $\mathcal{I}_2$ and $\mathcal{I}_1$ with $\|T \otimes 1\| \le \|T\|$ and $\|1 \otimes S\| \le \|S\|$), which are unital $\ast$-homomorphisms whose product defines $T \otimes S = (T \otimes 1)(1 \otimes S)$, together with bounded slice maps compatible with adjoints and products. For von Neumann algebras $M \subseteq \mathcal{B}(H_1)$ and $Q \subseteq \mathcal{B}(H_2)$, their spatial tensor product is
+
+\[
+M \overline{\otimes} Q = \mathrm{vN}(\{x \otimes 1 : x \in M\} \cup \{1 \otimes y : y \in Q\}) \subseteq \mathcal{B}(H_1 \widehat{\otimes} H_2).
+\]
+
+Using fiberwise slicing, one checks directly the elementary slice criterion: an operator $Z \in \mathcal{B}(H_1 \widehat{\otimes} H_2)$ lies in $(M' \overline{\otimes} Q')'$ precisely when all right-fiber slices of $Z$ lie in $M$ and all left-fiber slices of $Z$ lie in $Q$. For tracial von Neumann algebras (the case needed here), the GNS involution $J_{\tau}$ yields Tomita's commutant theorem and the tensor product of traces, factors, and relative commutants with complete transparency.
+
+\begin{proposition}[{Spatial tensor products of tracial states, type $\mathrm{II}_1$ factors, and basic constructions \cite{ref14}}]\label{prop:4.1}
+Let $N \subseteq M$ on $H_1$ and $P \subseteq Q$ on $H_2$ be von Neumann algebras.
+
+\end{proposition}
+
+1. *(Product trace.) If $\tau_M$ and $\tau_Q$ are faithful normal tracial states on $M$ and $Q$, there exists a unique faithful normal tracial state $\tau_M \otimes \tau_Q$ on $M \overline{\otimes} Q$ satisfying $(\tau_M \otimes \tau_Q)(x \otimes y) = \tau_M(x) \tau_Q(y)$ for all $x \in M$ and $y \in Q$.*
+
+2. *(Type $\mathrm{II}_1$ factors and irreducibility.) If $M$ and $Q$ are type $\mathrm{II}_1$ factors, then $M \overline{\otimes} Q$ is a type $\mathrm{II}_1$ factor. If $N \subseteq M$ and $P \subseteq Q$ are irreducible type $\mathrm{II}_1$ subfactors, then $N \overline{\otimes} P \subseteq M \overline{\otimes} Q$ is an irreducible type $\mathrm{II}_1$ subfactor.*
+
+3. *(Higher relative commutant center dimensions.) For any von Neumann subalgebras $B_1 \subseteq M$ and $B_2 \subseteq Q$ such that $R_1 = B_1' \cap M$ and $R_2 = B_2' \cap Q$ are finite-dimensional, $(B_1 \overline{\otimes} B_2)' \cap (M \overline{\otimes} Q) = R_1 \overline{\otimes} R_2$ and*
+
+\begin{equation}\label{eq:10}
+\dim_{\mathbb{C}} Z\bigl((B_1 \overline{\otimes} B_2)' \cap (M \overline{\otimes} Q)\bigr) = \dim_{\mathbb{C}} Z(R_1) \cdot \dim_{\mathbb{C}} Z(R_2).
+\end{equation}
+
+4. *(Product basic construction.) If $(N, M, M_0, M_1, \Phi, \Omega_1, a)$ on $K_1$ and $(P, Q, Q_0, Q_1, \Psi, \Omega_2, b)$ on $K_2$ are standard basic constructions, then on $K_1 \widehat{\otimes} K_2$ the Jones projection of $N \overline{\otimes} P \subseteq M \overline{\otimes} Q$ with respect to $\Omega_1 \otimes \Omega_2$ is $e_N \otimes e_P$, the generated algebra $\mathrm{vN}((M_0 \overline{\otimes} Q_0) \cup \{e_N \otimes e_P\})$ coincides with $M_1 \overline{\otimes} Q_1$, and $(N \overline{\otimes} P, M \overline{\otimes} Q, M_0 \overline{\otimes} Q_0, M_1 \overline{\otimes} Q_1, \Phi \overline{\otimes} \Psi, \Omega_1 \otimes \Omega_2, a b)$ is a standard basic construction of modulus $a b$.*
+
+\begin{proof}
+For (1), pass via $\pi_{\tau_M}$ and $\pi_{\tau_Q}$ to $K_1 = L^2(M, \tau_M)$ and $K_2 = L^2(Q, \tau_Q)$ with cyclic separating vectors $\Omega_1, \Omega_2$, and consider the vector state $\omega(Z) = \langle \Omega_1 \otimes \Omega_2, Z(\Omega_1 \otimes \Omega_2) \rangle$ on $M_0 \overline{\otimes} Q_0$. Vector states are automatically positive, normalized, and normal; traciality holds on the algebraic tensor product $\mathrm{span}\{x \otimes y\}$ and extends to $M_0 \overline{\otimes} Q_0$ by Kaplansky density (using the commuting right action $(J_{\tau_M} x J_{\tau_M}) \otimes (J_{\tau_Q} y J_{\tau_Q})$ to verify that $\Omega_1 \otimes \Omega_2$ is separating, giving faithfulness). To transfer $\omega$ back to $M \overline{\otimes} Q$ on $H_1 \widehat{\otimes} H_2$, we establish spatial isomorphism invariance $(\pi_{\tau_M} \overline{\otimes} \pi_{\tau_Q}) : M \overline{\otimes} Q \xrightarrow{\sim} M_0 \overline{\otimes} Q_0$ by decomposing faithful normal representations via dominated cyclic vector states (a Radon--Nikodym vector lemma built from Riesz representation and polar/square-root decomposition) and applying Lemma~\ref{lem:2.4}(3).
+
+For (2) and (3), take $Z \in (B_1 \overline{\otimes} B_2)' \cap (M \overline{\otimes} Q)$. For every continuous linear functional $\psi$ on $Q$ (in particular every matrix-coefficient slice along $b^{(2)}_{j_1}, b^{(2)}_{j_2}$), the left slice $(\mathrm{id} \otimes \psi)(Z)$ lies in $M$ and commutes with every $u \in B_1$, hence belongs to $R_1 = B_1' \cap M$; symmetrically every right slice $(\phi \otimes \mathrm{id})(Z)$ belongs to $R_2 = B_2' \cap Q$. When $B_1 = N$ and $B_2 = P$ are irreducible subfactors (or $B_1 = M, B_2 = Q$ for factorness), $R_1 = \mathbb{C} \cdot 1$ and $R_2 = \mathbb{C} \cdot 1$, forcing $Z \in \mathbb{C} \cdot 1$ directly; infinite-dimensionality of $M \overline{\otimes} Q$ follows from the injective embedding $x \mapsto x \otimes 1$. In general, choosing finite linear bases $\{r_1, \ldots, r_p\}$ of $R_1$ and $\{s_1, \ldots, s_q\}$ of $R_2$ with dual functionals, slicing expands every $Z \in (B_1 \overline{\otimes} B_2)' \cap (M \overline{\otimes} Q)$ uniquely as $\sum_{\alpha, \beta} \lambda_{\alpha, \beta} (r_\alpha \otimes s_\beta)$, giving a $\ast$-algebra isomorphism with $R_1 \otimes_{\mathbb{C}} R_2$ whose center is $Z(R_1) \otimes_{\mathbb{C}} Z(R_2)$ of dimension $\dim_{\mathbb{C}} Z(R_1) \cdot \dim_{\mathbb{C}} Z(R_2)$.
+
+For (4), density of $\mathrm{span}\{\Phi(x)\Omega_1 \otimes \Psi(y)\Omega_2 : x \in N, y \in P\}$ in $U_N \widehat{\otimes} U_P$ identifies the Jones projection with $e_N \otimes e_P$. Clearly $\widetilde{M}_1 = \mathrm{vN}((M_0 \overline{\otimes} Q_0) \cup \{e_N \otimes e_P\}) \subseteq M_1 \overline{\otimes} Q_1$. For the reverse inclusion, we must show $e_N \otimes 1 \in \widetilde{M}_1$ (and symmetrically $1 \otimes e_P \in \widetilde{M}_1$). By a standard projection-supremum argument in the type $\mathrm{II}_1$ factor $Q_1$, the central support of $e_P$ in $Q_1$ equals $1$, and using the pull-down property of $Q_0 \subseteq Q_1$ the supremum of the range projections of $\{\Psi(y) e_P \Psi(y)^{\ast} : y \in Q\}$ equals $1_{K_2}$. Since for every $y \in Q$ we have
+
+\[
+(1 \otimes \Psi(y))(e_N \otimes e_P)(1 \otimes \Psi(y)^{\ast}) = e_N \otimes (\Psi(y) e_P \Psi(y)^{\ast}) \in \widetilde{M}_1,
+\]
+
+any vector in the range of $e_N \otimes 1$ is approximated by vectors in the span of the ranges of $e_N \otimes (\Psi(y) e_P \Psi(y)^{\ast})$, and consequently every operator $W \in \widetilde{M}_1'$ commutes with $e_N \otimes 1$; by the bicommutant theorem $e_N \otimes 1 \in \widetilde{M}_1'' = \widetilde{M}_1$, and symmetrically $1 \otimes e_P \in \widetilde{M}_1$, proving $\widetilde{M}_1 = M_1 \overline{\otimes} Q_1$. Finally, $\tau_{M_1} \otimes \tau_{Q_1}$ restricts to $\tau_M \otimes \tau_Q$ on $M_0 \overline{\otimes} Q_0$ and satisfies the Markov identity with factor $a^{-1} b^{-1} = (ab)^{-1}$ on elementary tensors, hence on all of $M \overline{\otimes} Q$ by linearity and $L^2$-continuity.
+
+\end{proof}
+
+\subsection{Proof of Theorem 1.2}
+
+\begin{proof}[{Proof of Theorem~\ref{thm:1.2}}]
+Let $a \in I_m$ and $b \in I_n$ (note $I_0 = \emptyset$, so automatically $m \ge 1$ and $n \ge 1$). Choose irreducible type $\mathrm{II}_1$ subfactors $N \subseteq M$ of index $a$ and depth $m$ (with depth-$m$ tower $T^{(1)}$ of modulus $a$, by Lemma~\ref{lem:2.5}(1)) and $P \subseteq Q$ of index $b$ and depth $n$ (with depth-$n$ tower $T^{(2)}$ of modulus $b$). By Proposition~\ref{prop:4.1}(2) and (4), $N \overline{\otimes} P \subseteq M \overline{\otimes} Q$ is an irreducible type $\mathrm{II}_1$ subfactor having Jones index $a b$, and taking levelwise spatial tensor products $T^{(1)}_k \overline{\otimes} T^{(2)}_k$ produces an iterated Jones tower $T$ of index $a b$ for $N \overline{\otimes} P \subseteq M \overline{\otimes} Q$ whose transported base image at level $k$ generates the spatial tensor product of $B^{(1)}_k$ and $B^{(2)}_k$. By Proposition~\ref{prop:3.1} and equation~\eqref{eq:10} of Proposition~\ref{prop:4.1}(3), the center dimensions of $T$ satisfy
+
+\[
+z_k(T) = z_k(T^{(1)}) \cdot z_k(T^{(2)}) \qquad \text{for all } k \ge 0.
+\]
+
+Now notice that in any Jones tower $T^{(i)}$ ($i \in \{1, 2\}$), Proposition~\ref{prop:3.1}(3) supplies injections $\nu_k : \{1, \ldots, z_k\} \hookrightarrow \{1, \ldots, z_{k+2}\}$, so $z_{k-1}(T^{(i)}) \le z_{k+1}(T^{(i)})$ for every $k \ge 1$ and $z_k(T^{(i)}) \ge 1$. Moreover, once $z_{d-1}(T^{(i)}) = z_{d+1}(T^{(i)})$, we claim that $z_{k-1}(T^{(i)}) = z_{k+1}(T^{(i)})$ for \emph{every} $k \ge d$. It suffices by induction to show that $z_{k-1} = z_{k+1}$ implies $z_k = z_{k+2}$. When $z_{k-1} = z_{k+1}$, the reflection $\nu_{k-1}$ is a bijection, so for every $j \in \{1, \ldots, z_k\}$ we have $t_{k, j} = \lambda_i^{-1} \sum_{r=1}^{z_{k-1}} \Lambda_{k-1, r, j} t_{k-1, r}$. Now compute $t_{k+1, \nu_{k-1}(r)}$ via (7) and separate the reflected image $\mathrm{im}(\nu_k) \subseteq \{1, \ldots, z_{k+2}\}$ from its complement $C$:
+
+\[
+\lambda_i^{-1} t_{k-1, r} = t_{k+1, \nu_{k-1}(r)} = \sum_{j=1}^{z_k} \Lambda_{k, j, \nu_{k-1}(r)}\, \lambda_i^{-1} t_{k, j} + \sum_{w \in C} \Lambda_{k+1, \nu_{k-1}(r), w}\, t_{k+2, w}.
+\]
+
+Since $\Lambda_{k, j, \nu_{k-1}(r)} = \Lambda_{k-1, r, j}$ and $\sum_{j=1}^{z_k} \Lambda_{k-1, r, j} t_{k, j} = t_{k-1, r}$, the first sum already equals $\lambda_i^{-1} t_{k-1, r}$, forcing the nonnegative second sum to vanish for every $r \in \{1, \ldots, z_{k-1}\}$. Because $\nu_{k-1}$ is surjective and $t_{k+2, w} > 0$, we obtain $\Lambda_{k+1, s, w} = 0$ for all $s \in \{1, \ldots, z_{k+1}\}$ and all $w \in C$. By column positivity (Proposition~\ref{prop:3.1}(2)), $C = \emptyset$, so $\nu_k$ is surjective and $z_k = z_{k+2}$, establishing the stability claim.
+
+Putting $D = \max(m, n) \ge 1$, both $D \ge m$ and $D \ge n$ give $z_{D-1}(T^{(1)}) = z_{D+1}(T^{(1)})$ and $z_{D-1}(T^{(2)}) = z_{D+1}(T^{(2)})$, hence $z_{D-1}(T) = z_{D+1}(T)$. Conversely, for any $1 \le k < D$, either $k < m$ (so $z_{k-1}(T^{(1)}) < z_{k+1}(T^{(1)})$) or $k < n$ (so $z_{k-1}(T^{(2)}) < z_{k+1}(T^{(2)})$); since the other factor satisfies $1 \le z_{k-1} \le z_{k+1}$, multiplying strict and non-strict positive inequalities yields $z_{k-1}(T) < z_{k+1}(T)$. Thus $N \overline{\otimes} P \subseteq M \overline{\otimes} Q$ has depth $D = \max(m, n)$, and $a b \in I_{\max(m, n)}$.
+
+\end{proof}
+
+\section{Exact Low-Depth Index Sets and Bisch--Haagerup Dihedral Subfactors}
+
+\subsection{Group Factors with Outer Finite-Group Actions and Matrix Crossed Products}
+
+To realize $I_1$, $I_2$, and $4 \in I_n$ ($n \ge 2$) without invoking external theorems on the hyperfinite $\mathrm{II}_1$ factor or outer automorphism classification, we build an explicit infinite-conjugacy-class (ICC) group $\Gamma_G$ equipped with an outer action of any finite group $G$ \cite{ref8}. Let $G$ be a finite group, and let $\Gamma_G = \mathrm{FinPerm}(\mathbb{N} \times G)$ be the group of all permutations $\sigma$ of $\mathbb{N} \times G$ having finite support $\mathrm{supp}(\sigma) = \{x : \sigma(x) \neq x\}$. For each $g \in G$, define $\beta_g \in \mathrm{Perm}(\mathbb{N} \times G)$ by $\beta_g(m, a) = (m, g a)$, and let $G$ act on $\Gamma_G$ by conjugation $\alpha_g(\sigma) = \beta_g \sigma \beta_g^{-1}$ (which preserves finite support).
+
+On the Hilbert space $H_G = \ell^2(\Gamma_G, \mathbb{C})$ with orthonormal basis $\{\delta_\sigma : \sigma \in \Gamma_G\}$, let $\lambda_\sigma \in \mathcal{B}(H_G)$ be the left regular unitary ($\lambda_\sigma \delta_\rho = \delta_{\sigma \rho}$), let $L(\Gamma_G) = \mathrm{vN}(\{\lambda_\sigma : \sigma \in \Gamma_G\})$ be the group von Neumann algebra with faithful normal tracial vector state $\tau_G(x) = \langle \delta_1, x \delta_1 \rangle$ (whose commutant contains the right regular unitaries), and let $u_g \in \mathcal{B}(H_G)$ be the unitary $u_g \delta_\sigma = \delta_{\alpha_g(\sigma)}$ implementing the $\ast$-automorphism $\mathrm{Ad}(u_g)$ of $L(\Gamma_G)$. For any subgroup $H_0 \le G$, let $L(\Gamma_G)^{H_0} = \{x \in L(\Gamma_G) : \mathrm{Ad}(u_h)(x) = x \text{ for all } h \in H_0\}$ be the fixed-point von Neumann algebra.
+
+\begin{lemma}[{ICC intertwining rigidity}]\label{lem:5.1}
+Let $G$ be a finite group and $H_0 \le G$. For any $g_1, g_2 \in G$ and any $x \in L(\Gamma_G)$ satisfying $\mathrm{Ad}(u_{g_1})(y) x = x \mathrm{Ad}(u_{g_2})(y)$ for all $y \in L(\Gamma_G)^{H_0}$, there exists $c \in \mathbb{C}$ such that $x = c \cdot 1$, and moreover $c = 0$ whenever $g_2^{-1} g_1 \notin H_0$. In particular, $L(\Gamma_G)$ and $L(\Gamma_G)^{H_0}$ are type $\mathrm{II}_1$ factors, and the action $\mathrm{Ad}(u_g)$ is outer on $L(\Gamma_G)$ for every $g \in G \setminus \{1\}$.
+
+\end{lemma}
+
+\begin{proof}
+Set $\xi = x \delta_1 \in \ell^2(\Gamma_G)$, which uniquely determines $x$ because $\delta_1$ is separating for $L(\Gamma_G)$ (as the right regular unitaries commute with $L(\Gamma_G)$ and act cyclically on $\delta_1$). Fix any $\sigma \in \Gamma_G$, and choose $m_0 \in \mathbb{N}$ strictly greater than every first coordinate appearing in the finite set $\mathrm{supp}(\sigma)$. First suppose $g_2^{-1} g_1 \notin H_0$, so the cosets $g_1 H_0$ and $g_2 H_0$ in $G$ are disjoint. For each $k > m_0$, let $\tau_k = ((2k, 1)\; (2k + 1, 1)) \in \Gamma_G$ and average its $H_0$-orbit to obtain $y_k = \sum_{h \in H_0} \lambda_{\alpha_h(\tau_k)} \in L(\Gamma_G)^{H_0}$. Every conjugate $\alpha_g(\tau_k) = ((2k, g)\; (2k + 1, g))$ has support disjoint from $\mathrm{supp}(\sigma)$ (hence commutes with $\sigma$) and determines $g \in G$ uniquely; applying $\mathrm{Ad}(u_{g_1})(y_k) x = x \mathrm{Ad}(u_{g_2})(y_k)$ to $\delta_1$ and isolating the coefficients of $\sigma \alpha_{g_1 h}(\tau_k)$ yields $|H_0| |\xi(\sigma)|^2 \le \sum_{h \in H_0} |\xi(\sigma \alpha_{g_1 h}(\tau_k) \alpha_{g_2 h'}(\tau_k))|^2$ over pairwise distinct shifts across all $k > m_0$, forcing $\xi(\sigma) = 0$ by convergence of $\sum_{\rho \in \Gamma_G} |\xi(\rho)|^2$. Next suppose $g_2^{-1} g_1 \in H_0$, so $\mathrm{Ad}(u_{g_1})(y) = \mathrm{Ad}(u_{g_2})(y)$ for all $y \in L(\Gamma_G)^{H_0}$, and take $\sigma \neq 1$. Choose $(m_1, a_1)$ with $\sigma(m_1, a_1) \neq (m_1, a_1)$. For each $k > m_0$, set $\tau_k = ((m_1, g_1^{-1} a_1)\; (k, g_1^{-1} a_1))$ and $y_k = \sum_{h \in H_0} \lambda_{\alpha_h(\tau_k)} \in L(\Gamma_G)^{H_0}$; then $\alpha_{g_1}(\tau_k) \sigma \alpha_{g_1}(\tau_k)$ moves $(k, a_1)$ nontrivially for every $k > m_0$, producing infinitely many pairwise distinct translates of $\sigma$ whose $\ell^2$-summability forces $\xi(\sigma) = 0$ (accounting for the bounded multiplicity $|H_0|$ of the $H_0$-sum). Hence $x = \xi(1) \cdot 1$, with $\xi(1) = 0$ when $g_2^{-1} g_1 \notin H_0$. Infinite-dimensionality of $L(\Gamma_G)^{H_0}$ holds because the pairwise disjoint-support elements $y_k$ for $\tau_k = ((2k, 1)\; (2k + 1, 1))$ ($k \ge 0$) have pairwise orthogonal nonzero images $y_k \delta_1 \in \ell^2(\Gamma_G)$.
+
+\end{proof}
+
+For any finite nonempty index set $I$ and any subgroup $P \le G$, form the matrix crossed product von Neumann algebra $\mathcal{M}(I, P) = M_I(\mathbb{C}) \otimes (L(\Gamma_G) \rtimes_{\alpha} P)$ acting on $\ell^2(I \times P, H_G)$, generated by matrix-diagonal operators $D_{i, j}(x)$ ($i, j \in I$, $x \in L(\Gamma_G)$) and crossed-product group unitaries $V_p$ ($p \in P$) satisfying $V_p D_{i, j}(x) V_p^{-1} = D_{i, j}(\mathrm{Ad}(u_p)(x))$, with faithful normal tracial state $\tau_{I, P}(W) = |I|^{-1} \sum_{i \in I} \tau_G(W_{i, i, 1})$. Every $W \in \mathcal{M}(I, P)$ decomposes uniquely into slices $W = \sum_{i, j \in I} \sum_{p \in P} D_{i, j}(W_{i, j, p}) V_p$ with $W_{i, j, p} \in L(\Gamma_G)$. By Lemma~\ref{lem:5.1}, $\mathcal{M}(I, P)$ is a type $\mathrm{II}_1$ factor, and for any diagonal embedding $B_g = \{\sum_{i \in I} D_{i, i}(\mathrm{Ad}(u_{g_i})(y)) : y \in L(\Gamma_G)^{H_0}\}$ specified by a tuple $g : I \to G$, the relative commutant is computed cleanly:
+
+\begin{equation}\label{eq:11}
+B_g' \cap \mathcal{M}(I, P) = \mathrm{span}_{\mathbb{C}}\bigl\{D_{i, j}(1) V_p : i, j \in I,\; p \in P,\; g_i^{-1} p g_j \in H_0\bigr\}.
+\end{equation}
+
+In particular, when $P$ is abelian, taking the center of (11) gives the exact center-dimension formula (grouping indices $i \in I$ into $(H_0, P)$-coset orbits): when $H_0 = P_0$ and $P$ are abelian subgroups, each $q \in P$ such that $g_i^{-1} q g_i \in H_0$ holds on a $g$-coset class defines a central basis element. Specifically, when $H_0 = \{1\}$, (11) yields directly
+
+\[
+\dim_{\mathbb{C}} Z(B_g' \cap \mathcal{M}(I, P)) = \bigl|\{q \in P : \text{there exists } i \in I \text{ with } g_i^{-1} q g_i \in H_0\}\bigr|
+\]
+
+whenever $P$ is abelian and, for $H_0$ general with $|H_0| \le 2$ and $|P| = 2$, the center dimension of $B_g' \cap \mathcal{M}(I, P)$ is computed explicitly by partitioning the double-coset classes of $\{g_i : i \in I\}$.
+
+\subsection{Proof of Theorem 1.3(1)--(2): Cyclic and Dihedral Bisch--Haagerup Towers}
+
+\begin{proposition}[{Bisch--Haagerup tower for finite-subgroup pairs \cite{ref1,ref2}}]\label{prop:5.2}
+Let $G$ be a finite group and $P_0, P_1 \le G$ abelian subgroups with $P_0 \cap P_1 = \{1\}$, where each $P_\varepsilon$ is either finite cyclic (with discrete Fourier character table) or of order at most $2$. Consider the inclusion $N = L(\Gamma_G)^{P_0} \subseteq M = L(\Gamma_G) \rtimes_{\alpha} P_1$.
+
+\end{proposition}
+
+1. *$N \subseteq M$ is an irreducible type $\mathrm{II}_1$ subfactor of Jones index $|P_0| \cdot |P_1|$.*
+
+2. *The iterated Jones tower of $N \subseteq M$ is realized explicitly by alternating matrix crossed products $M_k = \mathcal{M}(J_k, Q_k)$, where $Q_k = P_1$ for $k$ even and $Q_k = P_0$ for $k$ odd, $J_0$ is a singleton, $J_{k+1} = J_k \times Q_k$, and the diagonal-embedding tuple $g^{(k)} : J_k \to G$ enumerates alternating words in $P_0$ and $P_1$: $g^{(0)} = 1$, and $g^{(k+1)}(i, q) = q \cdot g^{(k)}(i)$.*
+
+3. *For the pure crossed product $P_0 = \{1\}$ and $P_1 = \mathbb{Z} / d \mathbb{Z}$ ($d \ge 2$), $N = L(\Gamma_G) \subseteq L(\Gamma_G) \rtimes (\mathbb{Z} / d \mathbb{Z})$ is an irreducible depth-$2$ type $\mathrm{II}_1$ subfactor of index $d$, with center dimensions $z_0 = 1$, $z_1 = 1$, $z_2 = d$, $z_3 = 1$.*
+
+4. *When $|P_0| = |P_1| = 2$, say $P_0 = \{1, t\}$ and $P_1 = \{1, s\}$ with $t^2 = s^2 = 1$ and $t \neq s$, the inclusion $L(\Gamma_G)^{P_0} \subseteq L(\Gamma_G) \rtimes P_1$ is an irreducible type $\mathrm{II}_1$ subfactor of index $4$, and for every $k \ge 0$ its center dimension $z_{k+1}$ equals the number of double cosets $P_{k+1} x P_0$ (where $P_{k+1} = P_1$ for $k$ even and $P_0$ for $k$ odd) meeting $\{g^{(k)}(i) : i \in J_k\}$, weighted by $2$ on double cosets where $x P_0 x^{-1} = P_{k+1}$ and by $1$ otherwise.*
+
+\begin{proof}[{Proof sketch}]
+At each step $k$, embed $\mathcal{M}(J_k, Q_k)$ into $\mathcal{M}(J_k \times Q_k, R_k)$ (where $\{Q_k, R_k\} = \{P_0, P_1\}$) by sending $D_{i, j}(x) V_q \mapsto \sum_{q' \in Q_k} D_{(i, q'), (j, q' q^{-1})}(\mathrm{Ad}(u_{q'})(x))$, and define the explicit self-adjoint idempotent $E_k = |R_k|^{-1} \sum_{i_0} \sum_{r_1, r_2 \in R_k} D_{((i_0, r_1), 1), ((i_0, r_2), 1)}(1) V_{r_1 r_2^{-1}}$ (at the base step $N = L(\Gamma_G)^{P_0} \subseteq L(\Gamma_G) \subseteq L(\Gamma_G) \rtimes P_1$, the averaging projection $e_0 = |P_0|^{-1} \sum_{h \in P_0} u_h$ realizes the fixed-point expectation and the group-average projection $e_1 = |P_1|^{-1} \sum_{p \in P_1} V_p$ realizes the crossed-product expectation, while their two-step composite carries index $|P_0| \cdot |P_1|$ and finite Pimsner--Popa cover formed from the discrete Fourier transform matrix $\chi_a(r) = e^{2 \pi i a r / d}$ over $R_k \cong \mathbb{Z} / d \mathbb{Z}$). Checking the five hypotheses (a)--(e) of Lemma~\ref{lem:2.5}(2) (generation of the ambient matrix crossed product, Markov trace $\tau(W E_k) = (|P_0| |P_1|)^{-1} \tau(W)$, commutation with the predecessor image, left compression, and Pimsner--Popa cover of size $|P_0| |P_1|$) identifies the entire tower with the standard Jones tower of $N \subseteq M$. Irreducibility $z_1 = 1$ follows from (11) and $P_0 \cap P_1 = \{1\}$, and the center dimensions in (3) and (4) follow directly from taking the center of (11) at every level $k$.
+
+\end{proof}
+
+\begin{proof}[{Proof of Theorem~\ref{thm:1.3}(1) and (2)}]
+For $I_1 = \{1\}$: Proposition~\ref{prop:3.2}(4) gives $I_1 \subseteq \{1\}$. Conversely, taking $M = L(\Gamma_1)$ (a type $\mathrm{II}_1$ factor by Lemma~\ref{lem:5.1}) and $N = M$, the constant tower $M_k = L^2(M, \tau)$ with $e_N = 1$ is a standard basic construction of index $1$ with $z_k = 1$ for all $k$, hence $z_0 = z_2 = 1$ and $1 \in I_1$.
+
+For $I_2 = \{d \in \mathbb{N} : d \ge 2\}$: Proposition~\ref{prop:3.2}(4) gives $I_2 \subseteq \{d \in \mathbb{N} : d \ge 2\}$, and Proposition~\ref{prop:5.2}(3) with $G = P_1 = \mathbb{Z} / d \mathbb{Z}$ and $P_0 = \{1\}$ gives $d \in I_2$ for every $d \ge 2$. Therefore $I_{\le 2} = I_1 \cup I_2 = \{d \in \mathbb{N} : d \ge 1\}$. Since distinct elements of $\mathbb{Z}_{\ge 2}$ (respectively $\mathbb{Z}_{\ge 1}$) differ by at least $1$, and $|3 - 2| = 1$ with $2, 3 \in I_2 \subseteq I_{\le 2}$, we obtain $\varepsilon_2 = \varepsilon_{\le 2} = 1$, proving Theorem~\ref{thm:1.3}(1).
+
+For Theorem~\ref{thm:1.3}(2), fix $n \ge 2$ and let $G = D_n = (\mathbb{Z} / n \mathbb{Z}) \rtimes \{\pm 1\}$ be the dihedral group of order $2 n$, written as pairs $(a, \eta) \in (\mathbb{Z} / n \mathbb{Z}) \times \{0, 1\}$ with multiplication $(a_1, 0)(a_2, \eta_2) = (a_1 + a_2, \eta_2)$ and $(a_1, 1)(a_2, \eta_2) = (a_1 - a_2, 1 - \eta_2)$. The two generating reflections $s = (0, 1)$ and $t = (1, 1)$ satisfy $s^2 = t^2 = 1$ and $s \neq t$ (since $1 \neq 0$ in $\mathbb{Z} / n \mathbb{Z}$ for $n \ge 2$), while $t s = (1, 0)$ has order $n$. Apply Proposition~\ref{prop:5.2}(4) with $P_0 = \{1, t\}$ and $P_1 = \{1, s\}$, noting $P_0 \cap P_1 = \{1\}$ and $|P_0| \cdot |P_1| = 4$. Denote by $\sigma_k : \mathbb{Z} / n \mathbb{Z} \to \mathbb{Z} / n \mathbb{Z}$ the involution $\sigma_k(a) = 1 - a$ for $k$ even and $\sigma_k(a) = -a$ for $k$ odd. By induction on $k \ge 0$, the subset $U_k \subseteq \mathbb{Z} / n \mathbb{Z}$ of first coordinates of the $P_{k+1}$-saturated word set $P_{k+1} \{g^{(k)}(i) : i \in J_k\}$ is the image in $\mathbb{Z} / n \mathbb{Z}$ of the contiguous integer interval $[-\lfloor (k + 1) / 2 \rfloor,\, -\lfloor (k + 1) / 2 \rfloor + k + 1]$ of length $k + 2$, so $|U_k| = \min(k + 2, n)$. A point $a \in U_k$ belongs to a self-normalizing orbit ($F_k = \{a \in U_k : \sigma_k(a) = a\}$) when $2 a \equiv 1 \pmod n$ (for $k$ even) or $2 a \equiv 0 \pmod n$ (for $k$ odd), giving
+
+\[
+|F_k| = \begin{cases} 0, & k \text{ even}, \\ 1, & k \text{ odd}, \end{cases} + \begin{cases} 1, & n \le k + 2 \text{ and } k \not\equiv n \pmod 2, \\ 0, & \text{otherwise}. \end{cases}
+\]
+
+Each non-fixed pair $\{a, \sigma_k(a)\} \subseteq U_k$ contributes $1$ to $z_{k+1}$ and each fixed point $a \in F_k$ contributes $2$ (the two central characters of $P_{k+1} \cong \mathbb{Z} / 2 \mathbb{Z}$), yielding the exact closed form
+
+\begin{equation}\label{eq:12}
+2 z_{k+1} = \min(k + 2, n) + 3 |F_k| \qquad (k \ge 0),
+\end{equation}
+
+along with $z_0 = 1$ (see Table~\ref{tab:dihedral} for $2 \le n \le 7$). Now compare $2 z_{j-1}$ and $2 z_{j+1}$ for any $j \ge 1$. For $j = 1$, $z_0 = 1$ while (12) at $k = 1$ gives $2 z_2 \ge 2 + 3 = 5$, so $z_0 < z_2$. For $j \ge 2$, compare $k = j - 2$ and $k' = j$ (which have the same parity):
+
+- If $j \le n - 2$, then $k' + 2 = j + 2 \le n$ and $|F_{k'}| \ge |F_k|$, while $\min(k' + 2, n) = j + 2 > j = \min(k + 2, n)$, so $2 z_{j+1} > 2 z_{j-1}$.
+
+- If $j = n - 1$, then $k + 2 = n - 1 < n$ while $k' + 2 = n + 1 > n$ and $k' = n - 1 \not\equiv n \pmod 2$, so $\min(k' + 2, n) - \min(k + 2, n) = 1$ and $|F_{k'}| - |F_k| = 1$, giving $2 z_n - 2 z_{n-2} = 4$ (that is, $z_n = z_{n-2} + 2 > z_{n-2}$).
+
+- If $j = n$, then $k + 2 = n$ and $k' + 2 = n + 2 \ge n$, with $k \equiv k' \equiv n \pmod 2$, so $\min(k + 2, n) = \min(k' + 2, n) = n$ and $|F_k| = |F_{k'}|$, giving $z_{n-1} = z_{n+1}$.
+
+Thus $z_{j-1} = z_{j+1}$ holds first at $j = n$, proving $4 \in I_n$ for every $n \ge 2$. Finally, for any $m \ge 1$: if $m = 1$, then $4 m = 4 \in I_n$; if $m \ge 2$, then $m \in I_2$ by Theorem~\ref{thm:1.3}(1) and $4 \in I_n$, so $4 m = 4 \cdot m \in I_{\max(n, 2)} = I_n$ by Theorem~\ref{thm:1.2}. Since $m \mapsto 4 m$ is injective on $\mathbb{Z}_{\ge 1}$, $I_n$ is infinite for every $n \ge 2$.
+
+\end{proof}
+
+\section{The Jones \texorpdfstring{$A_4$}{A4} Subfactor and the Exact Minimum of \texorpdfstring{$I_3$}{I3}}
+
+By Proposition~\ref{prop:3.2}(4), every $\lambda \in I_3$ satisfies $\lambda \ge (3 + \sqrt{5}) / 2 = \varphi^2$. To complete the proof of Theorem~\ref{thm:1.3}(3), we construct the hyperfinite Jones $A_4$ subfactor of index $\varphi^2$ and depth $3$ directly in the path-algebra model \cite{ref5,ref6,ref15}, and deduce both its irreducibility and its exact depth $3$ from two self-contained structural lemmas.
+
+\subsection{Harmonic Projection-Trace Bound and Irreducibility below Index 4}
+
+\begin{lemma}[{Harmonic trace bound on relative commutants and irreducibility for $\lambda < 4$}]\label{lem:6.1}
+Let $N \subseteq M$ be type $\mathrm{II}_1$ factors with faithful normal tracial state $\tau$ on $M$ and a standard basic construction $(N, M, M_0, M_1, \Phi, \Omega, \lambda)$. For any pairwise orthogonal nonzero self-adjoint projections $p_1, \ldots, p_r \in N' \cap M$,
+
+\begin{equation}\label{eq:13}
+\sum_{i=1}^r \tau(p_i)^{-1} \le \lambda.
+\end{equation}
+
+In particular, if $\lambda < 4$, then $N' \cap M = \mathbb{C} \cdot 1$ and $N \subseteq M$ is an irreducible type $\mathrm{II}_1$ subfactor.
+
+\end{lemma}
+
+\begin{proof}
+Let $e_N = P_{U_N} \in M_1$ be the Jones projection and $\tau_1$ the Markov trace on $M_1$, and recall that the GNS trace of $(M, \Phi, \Omega)$ coincides with $\tau$ by trace uniqueness on the factor $M$ (Lemma~\ref{lem:2.5}(1)). Write $a_i = \Phi(p_i) \in M_0 \subseteq M_1$ and $t_i = \tau(p_i) > 0$ (by faithfulness of $\tau$, since $p_i \neq 0$). Let $R : M \to M_0'$ be the right-multiplication $\ast$-anti-homomorphism satisfying $R(y)(\Phi(x) \Omega) = \Phi(x y) \Omega$ for all $x, y \in M$, put $b_i = R(p_i)$, and set $s_i = \tau_1(b_i)$ once we check $b_i \in M_1$.
+
+Because $p_i \in N' \cap M$, for every $y \in N$ we have $b_i \Phi(y) \Omega = \Phi(y p_i) \Omega = \Phi(p_i y) \Omega = a_i \Phi(y) \Omega$; by continuity and linearity, $b_i$ and $a_i$ coincide on the closed subspace $U_N$, so $b_i e_N = a_i e_N$. To see that $b_i \in M_1$, take any $W \in M_1' = M_0' \cap \{e_N\}'$. Since $e_N \Omega = \Omega$, we have $W \Omega = W e_N \Omega = e_N W \Omega \in U_N$, whence $b_i W \Omega = a_i W \Omega = W a_i \Omega$; therefore, for every $x \in M$,
+
+\[
+b_i W \Phi(x) \Omega = b_i \Phi(x) W \Omega = \Phi(x) b_i W \Omega = \Phi(x) W a_i \Omega = W \Phi(x p_i) \Omega = W b_i \Phi(x) \Omega.
+\]
+
+By density of $\{\Phi(x) \Omega : x \in M\}$ in $K$, $b_i$ commutes with $M_1'$, so $b_i \in M_1'' = M_1$. Since $p_1, \ldots, p_r$ are pairwise orthogonal self-adjoint projections in $M$, the operators $b_1, \ldots, b_r$ are pairwise orthogonal self-adjoint projections in $M_0' \cap M_1$, so $s_i = \tau_1(b_i) \ge 0$ and $\sum_{i=1}^r s_i = \tau_1(\sum_{i=1}^r b_i) \le \tau_1(1) = 1$.
+
+Next, for each $i$, because $b_i \in M_0' \cap M_1$ is a self-adjoint projection commuting with $M_0$, the normalized functional $\sigma_i(x) = (1 + s_i)^{-1} (\tau(x) + \tau_1(\Phi(x) b_i))$ is a faithful normal tracial state on $M$ (directed SOT-normality of $x \mapsto \tau_1(\Phi(x) b_i)$ following from $0 \le \tau_1(\Phi(d) b_i) = \tau_1(b_i \Phi(d) b_i) \le \tau_1(\Phi(d)) = \tau(d)$ for positive residuals $d = x - x_\alpha \in M$). Since $M$ is a factor, $\sigma_i = \tau$ by Lemma~\ref{lem:2.5}(1); evaluating at $x = p_i$ gives $\tau_1(a_i b_i) = t_i s_i$.
+
+Now let $E_N : M \to N$ be the $\tau$-preserving conditional expectation (Lemma~\ref{lem:2.4}(2)). Because $p_i \in N' \cap M$ and $N$ is a factor, $E_N(p_i) \in N \cap N' = \mathbb{C} \cdot 1$ has trace $\tau(E_N(p_i)) = t_i$, so $E_N(p_i) = t_i \cdot 1$ and $e_N a_i e_N = t_i e_N$. Consequently, both $q_i = a_i b_i \in M_1$ and $f_i = t_i^{-1} a_i e_N a_i \in M_1$ are self-adjoint projections (as $a_i$ and $b_i$ commute and $(a_i e_N a_i)^2 = a_i (e_N a_i e_N) a_i = t_i a_i e_N a_i$). Using $a_i b_i = b_i a_i$, $a_i^2 = a_i$, and $b_i e_N = a_i e_N$, we have $q_i f_i = t_i^{-1} a_i (b_i e_N) a_i = t_i^{-1} a_i^2 e_N a_i = f_i$ and hence $f_i q_i = (q_i f_i)^{\ast} = f_i$. Thus $q_i - f_i$ is a self-adjoint projection in $M_1$, so $\tau_1(f_i) \le \tau_1(q_i)$. On the other hand, traciality of $\tau_1$ and the Markov relation give $\tau_1(f_i) = t_i^{-1} \tau_1(a_i^2 e_N) = t_i^{-1} \lambda^{-1} t_i = \lambda^{-1}$. Therefore
+
+\begin{equation}\label{eq:14}
+\lambda^{-1} = \tau_1(f_i) \le \tau_1(q_i) = t_i s_i, \qquad \text{and hence} \qquad t_i^{-1} \le \lambda s_i \quad (1 \le i \le r).
+\end{equation}
+
+Summing (14) over $i = 1, \ldots, r$ yields $\sum_{i=1}^r t_i^{-1} \le \lambda \sum_{i=1}^r s_i \le \lambda$, which is (13).
+
+Finally, assume $\lambda < 4$. If $f \in N' \cap M$ were a self-adjoint projection with $f \neq 0$ and $f \neq 1$, then applying (13) to the orthogonal nonzero pair $(p_1, p_2) = (f, 1 - f)$ with $t = \tau(f) \in (0, 1)$ would give $t^{-1} + (1 - t)^{-1} \le \lambda < 4$, contradicting $t(1 - t) = 1/4 - (t - 1/2)^2 \le 1/4$. Thus the von Neumann algebra $N' \cap M$ contains no nontrivial self-adjoint projections, so $1$ is minimal in $N' \cap M$ and $N' \cap M = \mathbb{C} \cdot 1$.
+
+\end{proof}
+
+\subsection{The \texorpdfstring{$A_4$}{A4} Path-Algebra Hyperfinite Factor and Temperley--Lieb Subfactor}
+
+Consider the Dynkin diagram $A_4$ on vertex set $V = \{0, 1, 2, 3\}$ with undirected adjacency $u \sim v$ when $|u - v| = 1$, and its strictly positive Perron--Frobenius eigenvector $\mu = (1, \varphi, \varphi, 1)$ of eigenvalue $\varphi = (1 + \sqrt{5}) / 2$ ($\sum_{v \sim u} \mu_v = \varphi \mu_u$ for all $u \in V$, since $\varphi = 1 + \varphi^{-1}$, that is, $\varphi^2 = \varphi + 1$). For each $m \ge 0$, let $\mathcal{P}_m$ denote the finite set of $A_4$-paths $p : \{0, 1, \ldots, m\} \to V$ starting at $p(0) = 0$ with $p(r) \sim p(r + 1)$ for all $0 \le r < m$, and let
+
+\[
+\mathcal{A}_m = \bigl\{A \in M_{\mathcal{P}_m}(\mathbb{C}) : A_{p, q} = 0 \text{ whenever } p(m) \neq q(m)\bigr\} \cong \bigoplus_{v \in V} M_{\mathcal{P}_m(v)}(\mathbb{C})
+\]
+
+be the level-$m$ end-fixing path $\ast$-algebra, with unital one-step embedding $\iota_m : \mathcal{A}_m \hookrightarrow \mathcal{A}_{m+1}$ given by $(\iota_m A)_{p, q} = \delta_{p(m+1), q(m+1)} A_{p|_{\le m}, q|_{\le m}}$, iterated embeddings $\iota_{m, m'} : \mathcal{A}_m \hookrightarrow \mathcal{A}_{m'}$ ($m \le m'$), and normalized Markov trace
+
+\[
+\mathrm{tr}_m(A) = \sum_{p \in \mathcal{P}_m} \varphi^{-m}\, \mu_{p(m)}\, A_{p, p}.
+\]
+
+The Perron--Frobenius relation ensures $\mathrm{tr}_m(1) = \mu_0 = 1$ and $\mathrm{tr}_{m+1}(\iota_m A) = \mathrm{tr}_m(A)$, while positivity and faithfulness hold because $\varphi^{-m} \mu_{p(m)} > 0$. For every $r$ with $r + 2 \le m$, define the Jones path projection $e^{(m)}_r \in \mathcal{A}_m$ \cite{ref5,ref6} by
+
+\begin{equation}\label{eq:15}
+\bigl(e^{(m)}_r\bigr)_{p, q} = \begin{cases} \varphi^{-1} \sqrt{\mu_{p(r+1)} \mu_{q(r+1)}} / \mu_{p(r)}, & p(r) = p(r + 2) \text{ and } p(s) = q(s) \text{ for all } s \neq r + 1, \\ 0, & \text{otherwise}. \end{cases}
+\end{equation}
+
+Direct computation from (15) verifies: (i) $(e^{(m)}_r)^{\ast} = e^{(m)}_r$ and $(e^{(m)}_r)^2 = e^{(m)}_r$ (using $\sum_{v \sim p(r)} \mu_v = \varphi \mu_{p(r)}$); (ii) compatibility $\iota_{m, m'}(e^{(m)}_r) = e^{(m')}_r$; (iii) far commutativity $e^{(m)}_r e^{(m)}_s = e^{(m)}_s e^{(m)}_r$ whenever $|r - s| \ge 2$; (iv) the Temperley--Lieb braid relation $e^{(m)}_r e^{(m)}_{r+1} e^{(m)}_r = \varphi^{-2} e^{(m)}_r$ and $e^{(m)}_{r+1} e^{(m)}_r e^{(m)}_{r+1} = \varphi^{-2} e^{(m)}_{r+1}$ (as only the single intermediate vertex $q(r + 1) = p(r + 2)$ matches); (v) the right Markov property $\mathrm{tr}_{k+2}(\iota_{k+1}(A) e^{(k+2)}_k) = \varphi^{-2} \mathrm{tr}_{k+1}(A)$ for every $A \in \mathcal{A}_{k+1}$; and (vi) generation $\mathcal{A}_m = \mathrm{Alg}_{\mathbb{C}}(\{e^{(m)}_0, \ldots, e^{(m)}_{m-2}\})$ for every $m \ge 0$ (because at $A_4$ each transition $\mathcal{A}_m \hookrightarrow \mathcal{A}_{m+1}$ adds at most one new vertex beyond the reflected Jones projection $e^{(m+1)}_{m-1}$, specifically at $m = 2$ the unique path $0 \to 1 \to 2$ has complement projection to $e^{(2)}_0$, and by induction adjoining $e^{(m+1)}_{m-1}$ to $\iota_m(\mathcal{A}_m)$ yields all matrix units of $\mathcal{A}_{m+1}$).
+
+Form the algebraic inductive limit $\mathcal{A}_{\infty} = \varinjlim (\mathcal{A}_m, \iota_{m, m'})$ with faithful tracial state $\mathrm{tr}_{\infty}$, complete $(\mathcal{A}_{\infty}, \langle A, B \rangle = \mathrm{tr}_{\infty}(A^{\ast} B))$ to a Hilbert space $H$ with cyclic unit vector $\Omega$, extend left multiplication (via the uniform $L^2$-operator bound $\mathrm{tr}_m(B^{\ast} A^{\ast} A B) \le C_A \mathrm{tr}_m(B^{\ast} B)$ on finite-dimensional $\mathcal{A}_m$) to compatible unital $\ast$-homomorphisms $\pi_m : \mathcal{A}_m \to \mathcal{B}(H)$, set $e_r = \pi_{r+2}(e^{(r+2)}_r)$ for $r \ge 0$, and define the decreasing tail tunnel of von Neumann algebras
+
+\[
+Q_s = \mathrm{vN}(\{e_r : r \ge s\}) \subseteq \mathcal{B}(H) \qquad (s \ge 0),
+\]
+
+so that $\ldots \subseteq Q_2 \subseteq Q_1 \subseteq Q_0$ and $\pi_m(\mathcal{A}_m) \subseteq Q_0$ for all $m$ by property (vi). Because $\mathrm{tr}_{\infty}$ is tracial and isometric under $\ast$, the antiunitary involution $J$ establishes that the vector state $\tau(x) = \langle \Omega, x \Omega \rangle$ is a faithful normal tracial state on $Q_0$.
+
+To prove that $Q_0$ is a type $\mathrm{II}_1$ factor, let $z \in Q_0 \cap Q_0'$ have $\tau(z) = 0$ and approximate $z$ in $L^2(Q_0, \tau)$ by $\pi_{m_0}(A_0)$ with $A_0 \in \mathcal{A}_{m_0}$ and $\mathrm{tr}_{m_0}(A_0) = 0$. For each $m \ge m_0$, write $A_m = \iota_{m_0, m}(A_0)$ and let $Z_m = \sum_{v \in V} c_v(m) P_{m, v} \in Z(\mathcal{A}_m)$ be its block-diagonal conditional expectation onto $Z(\mathcal{A}_m)$, where $\mathcal{P}_m(v) = \{p \in \mathcal{P}_m : p(m) = v\}$, $s_m(v) = |\mathcal{P}_m(v)|$, $P_{m, v}$ is the central projection of $\mathcal{A}_m$ onto $M_{\mathcal{P}_m(v)}(\mathbb{C})$, and $c_v(m) = s_m(v)^{-1} \sum_{p \in \mathcal{P}_m(v)} (A_m)_{p, p}$ (with $c_v(m) = 0$ when $s_m(v) = 0$). Since averaging over the signed permutation unitaries of each matrix block $M_{\mathcal{P}_m(v)}(\mathbb{C}) \subseteq \pi_m(\mathcal{A}_m) \subseteq Q_0$ leaves $z \in Q_0'$ fixed while projecting $\pi_m(A_m)$ onto $\pi_m(Z_m)$, convexity gives $\|z - \pi_m(Z_m)\|_{L^2} \le \|z - \pi_{m_0}(A_0)\|_{L^2}$. Moreover, the path counts satisfy $s_{m+1}(0) = s_m(1)$, $s_{m+1}(1) = s_m(0) + s_m(2)$, $s_{m+1}(2) = s_m(1) + s_m(3)$, and $s_{m+1}(3) = s_m(2)$, so by induction on $m \ge 2$ one has $1 \le s_m(0) \le s_m(2)$ and $s_m(1) = s_m(3) = 0$ when $m$ is even, and $1 \le s_m(3) \le s_m(1)$ and $s_m(0) = s_m(2) = 0$ when $m$ is odd. When $m \ge 2$ is even, $c_3(m + 1) = c_2(m)$ and $(s_m(0) + s_m(2)) c_1(m + 1) = s_m(0) c_0(m) + s_m(2) c_2(m)$, so $|c_1(m + 1) - c_3(m + 1)| = s_m(0) (s_m(0) + s_m(2))^{-1} |c_0(m) - c_2(m)| \le \frac{1}{2} |c_0(m) - c_2(m)|$; symmetrically, when $m \ge 2$ is odd, $c_0(m + 1) = c_1(m)$ and $|c_0(m + 1) - c_2(m + 1)| = s_m(3) (s_m(1) + s_m(3))^{-1} |c_1(m) - c_3(m)| \le \frac{1}{2} |c_1(m) - c_3(m)|$. Since $\mathrm{tr}_m(Z_m) = \mathrm{tr}_{m_0}(A_0) = 0$, the active endpoint oscillation halves at every step $m \to m + 1$ ($m \ge 2$), driving $\|\pi_m(Z_m)\|_{L^2} \to 0$ as $m \to \infty$; hence $\|z\|_{L^2} \le 2 \|z - \pi_{m_0}(A_0)\|_{L^2}$ is arbitrarily small, giving $z = 0$ and proving that $Q_0$ is a factor. Since the pairwise commuting projections $e_0, e_2, e_4, \ldots$ generate subalgebras of arbitrarily large finite dimension, $\dim_{\mathbb{C}} Q_0 = \infty$ and $Q_0$ is a type $\mathrm{II}_1$ factor.
+
+\begin{lemma}[{Temperley--Lieb normal form, shift isomorphism, and Jones--Wenzl cover \cite{ref6,ref15}}]\label{lem:6.2}
+In the $A_4$ system $(Q_s)_{s \ge 0}$ with $c = \varphi^{-2}$:
+
+\end{lemma}
+
+1. *(Normal form.) In any $\mathbb{C}$-algebra generated by idempotents $E_0, \ldots, E_K$ satisfying $E_m E_s = E_s E_m$ ($s + 2 \le m \le K$) and $E_{m+1} E_m E_{m+1} = c E_{m+1}$ ($m + 1 \le K$), every word in $E_0, \ldots, E_K$ reduces to a $\mathbb{C}$-linear combination of words in $E_0, \ldots, E_{K-1}$ and terms $u E_K v$ where $u, v$ are words in $E_0, \ldots, E_{K-1}$ (containing $E_K$ at most once).*
+
+2. *(Self-similar shift and two-sided Markov/compression laws.) There exists a trace-preserving unital $\ast$-isomorphism $\mathrm{Sh} : Q_0 \xrightarrow{\sim} Q_1$ satisfying $\mathrm{Sh}(e_r) = e_{r+1}$ for all $r \ge 0$ and $\mathrm{Sh}(Q_1) = Q_2$. Moreover, $\tau(x e_0) = \varphi^{-2} \tau(x)$ for all $x \in Q_1$, $e_0 y = y e_0$ for all $y \in Q_2$, and $e_0 x e_0 = E_{Q_2}(x) e_0$ for all $x \in Q_1$.*
+
+3. *(Three-term $A_4$ Jones--Wenzl cover.) Set $m_1 = 1 - e_1$, $q_1 = \varphi m_1 e_2 m_1$, and $p_3 = m_1 - q_1$ in $Q_1$. Then $p_3$ is the third Jones--Wenzl projection of trace $\varphi^{-3}$, the fourth Jones--Wenzl relation $\varphi^2 p_3 e_3 p_3 = p_3$ holds in $Q_1$, and the three elements*
+
+\[
+w_1 = \varphi\, e_1, \qquad w_2 = \varphi^2 \sqrt{\varphi}\, m_1 e_2 e_1, \qquad w_3 = \varphi^4\, p_3 e_3 e_2 e_1 \in Q_1
+\]
+
+*satisfy $w_1 e_0 w_1^{\ast} + w_2 e_0 w_2^{\ast} + w_3 e_0 w_3^{\ast} = 1$.*
+
+\begin{proof}
+Part (1) holds by double induction on $K$ and word length: when multiplying $u E_{K+1} v$ on the left by $E_{K+1}$, apply the level-$K$ normal form to $u$; terms without $E_K$ commute past $E_{K+1}$ and contract via $E_{K+1}^2 = E_{K+1}$, while terms $w_1 E_K w_2$ contract via $E_{K+1} (w_1 E_K w_2) E_{K+1} = w_1 (E_{K+1} E_K E_{K+1}) w_2 = c w_1 E_{K+1} w_2$.
+
+In (2), Part (1) and the right Markov property (v) determine $\tau(w)$ recursively and identically on words in $(e_r)_{r \ge 0}$ and on words in $(e_{r+1})_{r \ge 0}$, so Lemma~\ref{lem:2.4}(1) yields the trace-preserving shift $\ast$-isomorphism $\mathrm{Sh} : Q_0 \xrightarrow{\sim} Q_1$ with $\mathrm{Sh}(e_r) = e_{r+1}$ and $\mathrm{Sh}(Q_1) = Q_2$. For the left Markov relation $\tau(x e_0) = c \tau(x)$ on $x \in Q_1$, apply Part (1) to words $w$ in $e_1, \ldots, e_{K+1}$: terms without $e_{K+1}$ finish by induction on $K$, and for $u e_{K+1} v$ (with $u, v$ in $e_1, \ldots, e_K$) traciality and the right Markov property give $\tau(u e_{K+1} v e_0) = \tau(v e_0 u e_{K+1}) = c \tau(v e_0 u) = c \tau(u v e_0) = c^2 \tau(uv) = c \tau(v u e_{K+1}) = c \tau(u e_{K+1} v)$; $L^2$-density extends the relation to all $x \in Q_1$. For the left compression, apply Part (1) to the \emph{reversed} generators $E_s = e_{K+1-s}$ ($0 \le s \le K$) so that $E_K = e_1$ and $E_0, \ldots, E_{K-1} \in \{e_2, \ldots, e_{K+1}\} \subseteq Q_2$: then $e_0 (u e_1 v) e_0 = u (e_0 e_1 e_0) v = c u v e_0$ with $u v \in Q_2$, and faithfulness plus $L^2$-continuity extend $e_0 x e_0 = E_{Q_2}(x) e_0$ to all $x \in Q_1$.
+
+In (3), using $1 - c = \varphi^{-1}$ and $1 - \varphi c = c$, we compute $e_2 m_1 e_2 = e_2 - c e_2 = \varphi^{-1} e_2$, so $q_1^2 = q_1 = q_1^{\ast}$, $p_3^2 = p_3 = p_3^{\ast}$, and $e_3 p_3 e_3 = m_1 e_3 - \varphi c m_1 e_3 = c m_1 e_3$, so $q_2 = \varphi^2 p_3 e_3 p_3$ is a self-adjoint projection satisfying $q_2 \le p_3$. By the right Markov rule, $\tau(m_1) = 1 - c = \varphi^{-1}$, $\tau(q_1) = \varphi c \tau(m_1) = c = \varphi^{-2}$, $\tau(p_3) = \varphi^{-1} - \varphi^{-2} = \varphi^{-3}$, and $\tau(q_2) = \varphi^2 c \tau(p_3) = \varphi^{-3}$. Hence $p_3 - q_2$ is a self-adjoint projection of trace $0$, so $q_2 = p_3$ by faithfulness of $\tau$. Finally, repeated braid contractions give $w_1 e_0 w_1^{\ast} = \varphi^2 c e_1 = e_1$, $w_2 e_0 w_2^{\ast} = \varphi^5 c^2 m_1 e_2 m_1 = q_1$, and $w_3 e_0 w_3^{\ast} = \varphi^8 c^3 p_3 e_3 p_3 = q_2 = p_3$, which sum to $e_1 + q_1 + (m_1 - q_1) = e_1 + (1 - e_1) = 1$.
+
+\end{proof}
+
+\begin{proof}[{Proof of Theorem~\ref{thm:1.3}(3)}]
+By Proposition~\ref{prop:3.2}(4), $(3 + \sqrt{5}) / 2 = \varphi^2$ is a lower bound for $I_3$; we show $\varphi^2 \in I_3$. In the $A_4$ system, clearly $Q_0 = \mathrm{vN}(Q_1 \cup \{e_0\})$, and Lemma~\ref{lem:6.2}(2)--(3) verifies all five hypotheses of Lemma~\ref{lem:2.5}(2) for $Q_2 \subseteq Q_1 \subseteq Q_0$ at modulus $\lambda = \varphi^2$. Thus $Q_2 \subseteq Q_1$ admits a standard basic construction $(Q_2, Q_1, M_0, M_1, \Phi, \Omega_K, \varphi^2)$ with a unital $\ast$-isomorphism $\Psi : Q_0 \xrightarrow{\sim} M_1$ extending $\Phi$. Since $\mathrm{Sh} : Q_0 \xrightarrow{\sim} Q_1$ and $\mathrm{Sh}|_{Q_1} : Q_1 \xrightarrow{\sim} Q_2$, both $Q_1$ and $Q_2$ are type $\mathrm{II}_1$ factors. Because $\varphi^2 = (3 + \sqrt{5}) / 2 < 4$, Lemma~\ref{lem:6.1} implies that $Q_2 \subseteq Q_1$ is irreducible, and transporting along $\mathrm{Sh}^{-1}$ shows that $Q_1 \subseteq Q_0$ is an irreducible type $\mathrm{II}_1$ subfactor. Conjugating the single basic construction $(Q_2, Q_1, M_0, M_1, \Phi, \Omega_K, \varphi^2)$ at every level by the self-similarity $\Phi \circ \mathrm{Sh} \circ \Psi^{-1} : M_1 \xrightarrow{\sim} M_0$ constructs a constant-step iterated Jones tower $T_0$ of index $\varphi^2$ for $Q_1 \subseteq Q_0$ (and in particular gives $[Q_0 : Q_1] = \varphi^2$).
+
+Finally, apply Proposition~\ref{prop:3.1} to $T_0$ to determine $z_0, z_1, z_2, z_3, z_4$ purely from $\lambda = \varphi^2$: $z_0 = z_1 = 1$ and $t_{1, 1} = 1$. Since $1 < \lambda < 3$, the inequality $\sum_{u=1}^{z_2} \Lambda_{1, 1, u}^2 \le \lambda < 3$ and $t_{2, u_0} = \lambda^{-1} < 1$ (for $u_0 = \nu_0(1)$) force $z_2 = 2$, $\Lambda_{1, 1, u_0} = \Lambda_{1, 1, u_1} = 1$, and $t_{2, u_1} = 1 - \varphi^{-2} = \varphi^{-1}$. Setting $w_0 = \nu_1(1)$, we have $t_{3, w_0} = \varphi^{-2}$, so $\Lambda_{2, u_0, w} = 0$ for all $w \neq w_0$ and $\sum_{w \neq w_0} \Lambda_{2, u_1, w} t_{3, w} = \varphi^{-1} - \varphi^{-2} = \varphi^{-3} > 0$. By (8) at level $2$, each $w \neq w_0$ satisfies $t_{3, w} \ge \Lambda_{2, u_1, w} \lambda^{-1} t_{2, u_1} = \Lambda_{2, u_1, w} \varphi^{-3}$, hence $\sum_{w \neq w_0} \Lambda_{2, u_1, w}^2 \le 1$; combined with column positivity this forces a unique vertex $w_1 \neq w_0$ (so $z_3 = 2$), $\Lambda_{2, u_1, w_1} = 1$, and $t_{3, w_1} = \varphi^{-3}$. At level $4$, let $x_0 = \nu_2(u_0)$ and $x_1 = \nu_2(u_1)$ ($x_0 \neq x_1$ by injectivity of $\nu_2$), with traces $t_{4, x_0} = \varphi^{-4}$ and $t_{4, x_1} = \varphi^{-3}$. The reflected contributions to (7) at $w_0$ and $w_1$ are $1 \cdot \varphi^{-4} + 1 \cdot \varphi^{-3} = \varphi^{-2} = t_{3, w_0}$ and $0 \cdot \varphi^{-4} + 1 \cdot \varphi^{-3} = \varphi^{-3} = t_{3, w_1}$, already exhausting both traces. Hence $\Lambda_{3, w_0, x} = \Lambda_{3, w_1, x} = 0$ for every $x \notin \{x_0, x_1\}$; by column positivity no such $x$ exists, giving $z_4 = 2$. Therefore $(z_0, z_1, z_2, z_3, z_4) = (1, 1, 2, 2, 2)$: we have $z_2 = z_4 = 2$, while $z_0 = 1 \neq 2 = z_2$ and $z_1 = 1 \neq 2 = z_3$. Thus $Q_1 \subseteq Q_0$ has exact depth $3$ and $(3 + \sqrt{5}) / 2 \in I_3$.
+
+\end{proof}
+
+\section{Fibonacci Gap Decay, Question 3, and the Gap-Positivity Dichotomy}
+
+We now combine Theorems 1.2 and 1.3 with Fibonacci approximation to $\varphi^2$ to establish Theorem~\ref{thm:1.4}. Let $\varphi = (1 + \sqrt{5}) / 2$ and $\psi = (1 - \sqrt{5}) / 2$, so that $\varphi^2 = \varphi + 1 = (3 + \sqrt{5}) / 2$, $\psi^2 = \psi + 1$, $\psi \varphi = -1$, and $|\psi| = (\sqrt{5} - 1) / 2 < 1$. Let $F_0 = 0$, $F_1 = 1$, and $F_{k+2} = F_k + F_{k+1}$ ($k \ge 0$).
+
+\begin{lemma}[{Fibonacci pairs in $I_3$}]\label{lem:7.1}
+For every integer $r \ge 1$, set $a_r = F_{r+2} \varphi^2$ and $b_r = F_r \varphi^4$, and put $M_r = \max(a_r, b_r)$. Then:
+
+\end{lemma}
+
+1. *$a_r \in I_3$, $b_r \in I_3$, $a_r \neq b_r$, and $|a_r - b_r| = \varphi^{2 - r}$.*
+
+2. *$M_1 = \varphi^4 = (7 + 3 \sqrt{5}) / 2 < 7$, $M_2 = 3 \varphi^2$, $M_3 = 2 \varphi^4$, and $M_r \le (\varphi^{r+4} + 1) / \sqrt{5}$ for every $r \ge 4$.*
+
+\begin{proof}
+By Theorem~\ref{thm:1.3}(3), $\varphi^2 \in I_3$, so $\varphi^4 = \varphi^2 \cdot \varphi^2 \in I_{\max(3, 3)} = I_3$ by Theorem~\ref{thm:1.2}. For any integer $k \ge 1$ and any $y \in I_3$, we have $k y \in I_3$: this is trivial for $k = 1$, and for $k \ge 2$ we have $k \in I_2$ by Theorem~\ref{thm:1.3}(1), hence $k y \in I_{\max(2, 3)} = I_3$ by Theorem~\ref{thm:1.2}. Since $F_{r+2} \ge F_3 = 2 \ge 1$ and $F_r \ge 1$ for all $r \ge 1$, both $a_r$ and $b_r$ lie in $I_3$.
+
+We next prove by strong induction on $k \ge 0$ that
+
+\begin{equation}\label{eq:16}
+F_{k+2} \varphi^2 - F_k \varphi^4 = (-1)^k \varphi^{2 - k}.
+\end{equation}
+
+At $k = 0$, $F_2 \varphi^2 - F_0 \varphi^4 = \varphi^2 = (-1)^0 \varphi^2$. At $k = 1$, $F_3 \varphi^2 - F_1 \varphi^4 = 2 \varphi^2 - \varphi^4 = 2(\varphi + 1) - (\varphi^2 + 2 \varphi + 1) = 1 - \varphi^2 = -\varphi = (-1)^1 \varphi^1$. For $k = m + 2$, adding (16) at $m$ and $m + 1$ and using $\varphi^2 - \varphi = 1$ gives
+
+\[
+F_{m+4} \varphi^2 - F_{m+2} \varphi^4 = (-1)^m \varphi^{2 - m} + (-1)^{m+1} \varphi^{1 - m} = (-1)^m (\varphi^2 - \varphi) \varphi^{-m} = (-1)^{m+2} \varphi^{2 - (m+2)}.
+\]
+
+Taking absolute values in (16) at $k = r$ and using $\varphi^{2 - r} > 0$ gives $|a_r - b_r| = \varphi^{2 - r} > 0$, hence $a_r \neq b_r$, proving (1).
+
+For (2), direct evaluation gives: at $r = 1$, $a_1 = 2 \varphi^2 < \varphi^4 = b_1$ (as $\varphi^2 = \varphi + 1 > 2$), so $M_1 = \varphi^4 = (7 + 3 \sqrt{5}) / 2 < 7$ (since $(3 \sqrt{5})^2 = 45 < 49$); at $r = 2$, $a_2 = 3 \varphi^2 > \varphi^4 = b_2$ (as $\varphi^2 < 3$), so $M_2 = 3 \varphi^2$; at $r = 3$, $a_3 = 5 \varphi^2 < 2 \varphi^4 = b_3$ (as $2 \varphi^2 = 3 + \sqrt{5} > 5$), so $M_3 = 2 \varphi^4$. For $r \ge 4$, Binet's identity $\sqrt{5} F_k = \varphi^k - \psi^k$ (proved by two-step induction from $\varphi^2 = \varphi + 1$ and $\psi^2 = \psi + 1$) gives
+
+\[
+\sqrt{5}\, a_r = \varphi^{r+4} - \psi^{r+2} \varphi^2 = \varphi^{r+4} - \psi^r (\psi \varphi)^2 = \varphi^{r+4} - \psi^r \le \varphi^{r+4} + |\psi|^r \le \varphi^{r+4} + 1,
+\]
+
+and, writing $r = m + 4$ with $m \ge 0$,
+
+\[
+\sqrt{5}\, b_r = \varphi^{r+4} - \psi^r \varphi^4 = \varphi^{r+4} - \psi^m (\psi \varphi)^4 = \varphi^{r+4} - \psi^m \le \varphi^{r+4} + |\psi|^m \le \varphi^{r+4} + 1.
+\]
+
+Dividing both inequalities by $\sqrt{5} > 0$ gives $M_r \le (\varphi^{r+4} + 1) / \sqrt{5}$.
+
+\end{proof}
+
+Table~\ref{tab:dihedral} illustrates both explicit infinite constructions of Sections 5--7: the Bisch--Haagerup dihedral center-dimension profiles $(z_k)$ from (12) for depths $2 \le n \le 7$, and the first six Fibonacci index pairs $(a_r, b_r) \in I_3^2$ from Lemma~\ref{lem:7.1}.
+
+\begin{table}[htbp]
+\centering
+\caption{Initial dihedral center-dimension profiles (Section~5) and Fibonacci gap pairs in $I_3$ (Lemma~\ref{lem:7.1}), with numerical values rounded to five decimal places.}\label{tab:dihedral}
+\footnotesize
+\begin{tabular}{@{}llllrr@{}}
+\toprule
+Depth $n$ & Center profile $(z_0, \ldots, z_{n+1})$ & Step & Pair $(a_r, b_r) \in I_3^2$ & Gap $\varphi^{2-r}$ & Height $M_r$ \\
+\midrule
+$n = 2$ ($D_2$) & $(1, 1, 4, 1)$ & $r = 1$ & $(2 \varphi^2, \varphi^4)$ & $1.61803$ & $6.85410$ \\
+$n = 3$ ($D_3$) & $(1, 1, 3, 3, 3)$ & $r = 2$ & $(3 \varphi^2, \varphi^4)$ & $1.00000$ & $7.85410$ \\
+$n = 4$ ($D_4$) & $(1, 1, 3, 2, 5, 2)$ & $r = 3$ & $(5 \varphi^2, 2 \varphi^4)$ & $0.61803$ & $13.70820$ \\
+$n = 5$ ($D_5$) & $(1, 1, 3, 2, 4, 4, 4)$ & $r = 4$ & $(8 \varphi^2, 3 \varphi^4)$ & $0.38197$ & $20.94427$ \\
+$n = 6$ ($D_6$) & $(1, 1, 3, 2, 4, 3, 6, 3)$ & $r = 5$ & $(13 \varphi^2, 5 \varphi^4)$ & $0.23607$ & $34.27051$ \\
+$n = 7$ ($D_7$) & $(1, 1, 3, 2, 4, 3, 5, 5, 5)$ & $r = 6$ & $(21 \varphi^2, 8 \varphi^4)$ & $0.14590$ & $54.97871$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[{Proof of Theorem~\ref{thm:1.4}}]
+(1) Fix $X \ge 7$. By Lemma~\ref{lem:7.1}(2), $M_1 = \varphi^4 < 7 \le X$, while for any integer $k > X$ one has $M_{k+3} \ge a_{k+3} = F_{k+5} \varphi^2 \ge k > X$ (since $F_{m+5} \ge m$ for all $m \ge 0$ by induction and $\varphi^2 > 1$). Let $k_0 \ge 1$ be the least positive integer with $X < M_{k_0}$. Since $M_1 \le X$, we have $k_0 \ge 2$; setting $r = k_0 - 1 \ge 1$ yields $M_r \le X < M_{r+1}$. By Lemma~\ref{lem:7.1}(1), $a_r, b_r \in I_3$ satisfy $a_r \le M_r \le X$, $b_r \le M_r \le X$, $a_r \neq b_r$, and
+
+\[
+|a_r - b_r| \cdot X < \varphi^{2 - r} M_{r+1}.
+\]
+
+We bound $\varphi^{2 - r} M_{r+1} < 14$ across all $r \ge 1$ using Lemma~\ref{lem:7.1}(2):
+
+- For $r = 1$: $\varphi^1 M_2 = 3 \varphi^3 = 6 + 3 \sqrt{5} < 14$ (since $3 \sqrt{5} < 7 < 8$).
+
+- For $r = 2$: $\varphi^0 M_3 = 2 \varphi^4 = 7 + 3 \sqrt{5} < 14$ (since $(3 \sqrt{5})^2 = 45 < 49$).
+
+- For $r \ge 3$ (so $r + 1 \ge 4$): since $\varphi^{2 - r} \le 1$ and $\varphi^7 = 13 \varphi + 8 = (29 + 13 \sqrt{5}) / 2$,
+
+\[
+\varphi^{2 - r} M_{r+1} \le \frac{\varphi^{2 - r}(\varphi^{r+5} + 1)}{\sqrt{5}} = \frac{\varphi^7 + \varphi^{2 - r}}{\sqrt{5}} \le \frac{\varphi^7 + 1}{\sqrt{5}} = \frac{31 + 13 \sqrt{5}}{2 \sqrt{5}} < 14,
+\]
+
+because $31 + 13 \sqrt{5} < 28 \sqrt{5}$ reduces to $31 < 15 \sqrt{5}$, and $31^2 = 961 < 1125 = 225 \cdot 5$.
+
+Dividing $|a_r - b_r| \cdot X < 14$ by $X > 0$ gives $|a_r - b_r| < 14 / X$.
+
+(2) Let $n \ge 3$ and $X \ge 28$, so $X / 4 \ge 7$. By (1), there exist $a, b \in I_3$ with $a \le X / 4$, $b \le X / 4$, $a \neq b$, and $|a - b| < 14 / (X / 4) = 56 / X$. By Theorem~\ref{thm:1.3}(2) with $m = 1$, $4 \in I_n$. Since $\max(n, 3) = n$, Theorem~\ref{thm:1.2} gives $4 a \in I_n$ and $4 b \in I_n$, with $4 a \le X$, $4 b \le X$, $4 a \neq 4 b$, and $|4 a - 4 b| = 4 |a - b| < 224 / X$.
+
+(3) Let $n \ge 3$. The gap set $G_n = \{|a - b| : a, b \in I_n,\, a \neq b\}$ is bounded below by $0$ and nonempty (by (2) at $X = 28$), so $\varepsilon_n = \inf G_n \ge 0$. For any $\varepsilon > 0$, setting $X = \max(28, 224 / \varepsilon) \ge 28$ in (2) gives $|a - b| \in G_n$ with $|a - b| < 224 / X \le \varepsilon$, so $\varepsilon_n \le \varepsilon$; letting $\varepsilon \downarrow 0$ yields $\varepsilon_n = 0$. In particular $\varepsilon_3 = 0$, so $0 < \varepsilon_3$ does not hold. Likewise, since $I_3 \subseteq I_{\le n}$ for all $n \ge 3$, applying (1) at $X = \max(7, 14 / \varepsilon)$ yields $0 \le \varepsilon_{\le n} \le \varepsilon$ for every $\varepsilon > 0$, hence $\varepsilon_{\le n} = 0$.
+
+(4) For $n \ge 2$: if $n = 2$, Theorem~\ref{thm:1.3}(1) gives $\varepsilon_2 = \varepsilon_{\le 2} = 1 > 0$; if $n \ge 3$, part (3) gives $\varepsilon_n = \varepsilon_{\le n} = 0$, which is not strictly positive.
+
+\end{proof}
+
+\begin{remark}[{Asymptotic constants}]\label{rem:7.2}
+For sufficiently large $X$, choosing $r$ as above yields
+\[
+\limsup_{X \to \infty} X \cdot \min \{|a - b| : a, b \in I_3 \cap [1, X],\, a \neq b\} \le \varphi^7 / \sqrt{5} \approx 12.98460
+\]
+(and at most $16 \varphi^7 / \sqrt{5} \approx 207.75355$ for every $n \ge 3$); the clean integers $14$ and $224$ hold uniformly on the entire half-lines $X \ge 7$ and $X \ge 28$ without large-$X$ exceptions.
+
+\end{remark}
+
+\FloatBarrier
+\section{Formal Verification}
+
+Every definition, auxiliary operator-algebraic lemma, concrete factor and subfactor construction, and theorem in Sections~2 through~7 has been formalized and machine-checked from first principles in Lean with Mathlib in namespace \texttt{Mathoverflow308367}. Under the root directory \texttt{Mathoverflow308367/}, the library forms a linear four-module chain: \texttt{Foundations.lean} (\texttt{F}, public definitions, tracial GNS theory, conditional expectations, and finite-dimensional multimatrix decomposition), \texttt{TowerRigidity.lean} (\texttt{TR}, Bratteli--Perron--Frobenius tower rigidity, Question~1 across all depths, and the spatial tensor-product max-depth semigroup theorem), \texttt{DihedralTowers.lean} (\texttt{DT}, infinite-conjugacy-class group factors, cyclic crossed products, dihedral composite subfactor towers, exact sets $I_1$, $I_2$, $I_{\le 2}$, and $4 m \in I_n$), and the top-level module \texttt{Mathoverflow308367.lean} (\texttt{M}, minimality of $(3 + \sqrt{5}) / 2$ in $I_3$, Fibonacci gap decay, Question~3, and the gap-positivity dichotomies), together with the standalone verification entrypoints \texttt{Challenge.lean} and \texttt{Solution.lean}.
+
+The standalone statement file \texttt{Challenge.lean} imports three modules under \texttt{Mathlib.\allowbreak Analysis} (\texttt{CStar\allowbreak Algebra.\allowbreak Continuous\allowbreak Linear\allowbreak Map}, \texttt{Inner\allowbreak Product\allowbreak Space.\allowbreak Positive}, and \texttt{Von\allowbreak Neumann\allowbreak Algebra.\allowbreak Basic}), while the four proof modules add seven further standard Mathlib modules covering the self-adjoint continuous functional calculus, Hilbert-space completions, $\ell^2$-spaces, continuous linear extensions, Fibonacci numbers, and matrix characteristic polynomials. No external results from subfactor theory, Tomita--Takesaki theory, von Neumann reduction theory, or fusion-category rigidity are assumed as axioms: every exported theorem depends solely on the three standard Lean axioms \texttt{propext}, \texttt{Classical.\allowbreak choice}, and \texttt{Quot.sound}, with zero custom axioms and zero unproved assertions. Table~\ref{tab:lean} records the exact correspondence between the definitions and theorems of this paper and all $42$ exported declarations ($18$ definitions and structures and $24$ theorems) across the four modules.
+
+\begin{table}[htbp]
+\centering
+\caption{Alignment of paper results with all $42$ public declarations across the four library modules \texttt{F}, \texttt{TR}, \texttt{DT}, and \texttt{M}.}\label{tab:lean}
+\scriptsize
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.85in}>{\raggedright\arraybackslash}p{3.68in}l@{}}
+\toprule
+Paper item & Public declarations in \texttt{Mathoverflow308367} & Location \\
+\midrule
+Generated algebra and factors & \leandecl{vonNeumannGenerate}, \leandecl{IsFactor} & \leanloc{F}{32} \\
+Definition~\ref{def:2.1} (traces, $\mathrm{II}_1$ subfactors) & \leandecl{NormalFaithfulTracialState}, \leandecl{IsII1Factor}, \leandecl{IsIrreducibleSubfactor} & \leanloc{F}{49} \\
+Definition~\ref{def:2.2} (basic construction, index) & \leandecl{jonesSubspace}, \leandecl{jonesProjection}, \leandecl{IsStandardBasicConstruction}, \leandecl{HasJonesIndex} & \leanloc{F}{88} \\
+Definition~\ref{def:2.3} (Jones tower, depth) & \leandecl{JonesTower}, \leandecl{JonesTower.baseImage}, \leandecl{JonesTower.higherRelativeCommutant}, \leandecl{JonesTower.centerDim}, \leandecl{HasDepth} & \leanloc{F}{146} \\
+Index sets and minimum gaps~\eqref{eq:2} & \leandecl{IrreducibleDepthIndexSet}, \leandecl{IrreducibleAtMostDepthIndexSet}, \leandecl{indexGapInf}, \leandecl{cumulativeIndexGapInf} & \leanloc{F}{239} \\
+Theorem~\ref{thm:1.1} (finite truncation of $I_n$) & \leandecl{irreducibleDepthIndexSet\_finite\_Iic} & \leanloc{TR}{2640} \\
+Theorem~\ref{thm:1.1}(1) (no accumulation in $I_n$) & \leandecl{irreducibleDepthIndexSet\_no\_accPt} & \leanloc{TR}{2694} \\
+Theorem~\ref{thm:1.1}(1) (Question~1 for $I_3$) & \leandecl{mathoverflow\_308367\_question1} & \leanloc{TR}{2709} \\
+Theorem~\ref{thm:1.1} (cumulative sets $I_{\le n}$) & \leandecl{irreducibleAtMostDepthIndexSet\_finite\_Iic}, \leandecl{irreducibleAtMostDepthIndexSet\_no\_accPt} & \leanloc{TR}{2714} \\
+Theorem~\ref{thm:1.1}(2)--(3) (closed, integral) & \leandecl{irreducibleDepthIndexSet\_isClosed}, \leandecl{irreducibleDepthIndexSet\_isIntegral\_and\_one\_le} & \leanloc{TR}{2734} \\
+Theorem~\ref{thm:1.2} ($I_m \cdot I_n \subseteq I_{\max(m, n)}$) & \leandecl{irreducibleDepthIndexSet\_mul\_subset\_max} & \leanloc{TR}{6440} \\
+Theorem~\ref{thm:1.3}(1) ($I_1$, $I_2$, $I_{\le 2}$) & \leandecl{irreducibleDepthIndexSet\_one}, \leandecl{irreducibleDepthIndexSet\_two}, \leandecl{irreducibleAtMostDepthIndexSet\_two} & \leanloc{DT}{4878} \\
+Theorem~\ref{thm:1.3}(1) ($\varepsilon_2 = \varepsilon_{\le 2} = 1$) & \leandecl{indexGapInf\_two}, \leandecl{cumulativeIndexGapInf\_two} & \leanloc{DT}{4923} \\
+Theorem~\ref{thm:1.3}(2) ($4 m \in I_n$, infinitude) & \leandecl{four\_mul\_mem\_irreducibleDepthIndexSet}, \leandecl{irreducibleDepthIndexSet\_infinite} & \leanloc{DT}{4931} \\
+Theorem~\ref{thm:1.3}(3) ($\min I_3 = (3 + \sqrt{5}) / 2$) & \leandecl{isLeast\_irreducibleDepthIndexSet\_three} & \leanloc{M}{4236} \\
+Theorem~\ref{thm:1.4}(1) (depth-$3$ gap $< 14 / X$) & \leandecl{irreducibleDepthIndexSet\_three\_gap\_decay} & \leanloc{M}{4374} \\
+Theorem~\ref{thm:1.4}(2) (uniform gap $< 224 / X$) & \leandecl{irreducibleDepthIndexSet\_uniform\_gap\_decay} & \leanloc{M}{4456} \\
+Theorem~\ref{thm:1.4}(3) ($\varepsilon_n = 0$, Question~3) & \leandecl{indexGapInf\_eq\_zero\_of\_three\_le}, \leandecl{indexGapInf\_three}, \leandecl{mathoverflow\_308367\_question3} & \leanloc{M}{4475} \\
+Theorem~\ref{thm:1.4}(3) ($\varepsilon_{\le n} = 0$, $n \ge 3$) & \leandecl{cumulativeIndexGapInf\_eq\_zero\_of\_three\_le} & \leanloc{M}{4508} \\
+Theorem~\ref{thm:1.4}(4) (positivity dichotomy) & \leandecl{indexGapInf\_pos\_iff}, \leandecl{cumulativeIndexGapInf\_pos\_iff} & \leanloc{M}{4534} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
+\begin{thebibliography}{99}
+\raggedright
+
+\bibitem{ref1}
+D.~Bisch, \emph{A note on intermediate subfactors}, Pacific J. Math. \textbf{163} (1994), no.~2, 201--216. \url{https://doi.org/10.2140/pjm.1994.163.201}
+
+\bibitem{ref2}
+D.~Bisch and U.~Haagerup, \emph{Composition of subfactors: new examples of infinite depth subfactors}, Ann. Sci. Ecole Norm. Sup. (4) \textbf{29} (1996), no.~3, 329--383. \url{https://doi.org/10.24033/asens.1742}
+
+\bibitem{ref3}
+P.~Etingof, D.~Nikshych, and V.~Ostrik, \emph{On fusion categories}, Ann. of Math. (2) \textbf{162} (2005), no.~2, 581--642. \url{https://doi.org/10.4007/annals.2005.162.581}
+
+\bibitem{ref4}
+Mainak Ghosh and Sebastien Palcoux, \emph{Frobenius subalgebra lattices in tensor categories}, preprint (2025), arXiv:2502.19876. \url{https://arxiv.org/abs/2502.19876}
+
+\bibitem{ref5}
+F.~M. Goodman, P.~de~la~Harpe, and V.~F.~R. Jones, \emph{Coxeter Graphs and Towers of Algebras}, Math. Sci. Res. Inst. Publ., vol.~14, Springer-Verlag, New York, 1989. \url{https://doi.org/10.1007/978-1-4613-9641-3}
+
+\bibitem{ref6}
+V.~F.~R. Jones, \emph{Index for subfactors}, Invent. Math. \textbf{72} (1983), no.~1, 1--25. \url{https://doi.org/10.1007/BF01389127}
+
+\bibitem{ref7}
+R.~Longo, \emph{Index of subfactors and statistics of quantum fields. I}, Comm. Math. Phys. \textbf{126} (1989), no.~2, 217--247. \url{https://doi.org/10.1007/BF02125124}
+
+\bibitem{ref8}
+F.~J. Murray and J.~von~Neumann, \emph{On rings of operators. IV}, Ann. of Math. (2) \textbf{44} (1943), no.~4, 716--808. \url{https://doi.org/10.2307/1969107}
+
+\bibitem{ref9}
+Sebastien Palcoux, \emph{On the set of indices of irreducible depth 3 subfactors}, MathOverflow (2018). \url{https://mathoverflow.net/questions/308367}
+
+\bibitem{ref10}
+M.~Pimsner and S.~Popa, \emph{Entropy and index for subfactors}, Ann. Sci. Ecole Norm. Sup. (4) \textbf{19} (1986), no.~1, 57--106. \url{https://doi.org/10.24033/asens.1504}
+
+\bibitem{ref11}
+S.~Popa, \emph{Classification of amenable subfactors of type II}, Acta Math. \textbf{172} (1994), no.~2, 163--255. \url{https://doi.org/10.1007/BF02392646}
+
+\bibitem{ref12}
+S.~Popa, \emph{An axiomatization of the lattice of higher relative commutants of a subfactor}, Invent. Math. \textbf{120} (1995), no.~1, 427--445. \url{https://doi.org/10.1007/BF01241137}
+
+\bibitem{ref13}
+W.~Szymanski, \emph{Finite index subfactors and Hopf algebra crossed products}, Proc. Amer. Math. Soc. \textbf{120} (1994), no.~2, 519--528. \url{https://doi.org/10.1090/S0002-9939-1994-1186139-1}
+
+\bibitem{ref14}
+M.~Takesaki, \emph{Theory of Operator Algebras I}, Springer-Verlag, New York--Heidelberg, 1979. \url{https://doi.org/10.1007/978-1-4612-6188-9}
+
+\bibitem{ref15}
+H.~Wenzl, \emph{Hecke algebras of type $A_n$ and subfactors}, Invent. Math. \textbf{92} (1988), no.~2, 349--383. \url{https://doi.org/10.1007/BF01404457}
+
+\end{thebibliography}
+
+\end{document}
