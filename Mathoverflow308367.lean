@@ -576,15 +576,15 @@ private noncomputable def PAlg (m : ℕ) : StarSubalgebra ℂ (Matrix (A4Path m)
 private noncomputable def pStep (m : ℕ) : PAlg m →⋆ₐ[ℂ] PAlg (m + 1) where
   toFun A := ⟨fun p q =>
       if p.1 (Fin.last (m + 1)) = q.1 (Fin.last (m + 1)) then A.1 (pInit p) (pInit q) else 0,
-    fun p q hpq => if_neg hpq⟩
+    fun p q hpq => ite_eq_right hpq⟩
   map_one' := Subtype.ext (by
     ext p q; change (if _ then (1 : Matrix _ _ ℂ) _ _ else 0) = (1 : Matrix _ _ ℂ) p q
     have hiff : ∀ h : p.1 (Fin.last (m + 1)) = q.1 (Fin.last (m + 1)), pInit p = pInit q ↔ p = q :=
       fun h => ⟨fun e => Subtype.ext (funext fun i => Fin.lastCases h
         (fun j => congrArg (fun r : A4Path m => r.1 j) e) i), congrArg pInit⟩
     by_cases h : p.1 (Fin.last (m + 1)) = q.1 (Fin.last (m + 1))
-    · rw [if_pos h]; simp [Matrix.one_apply, hiff h]
-    · rw [if_neg h, Matrix.one_apply_ne fun e : p = q => h (e ▸ rfl)])
+    · rw [ite_eq_left h]; simp [Matrix.one_apply, hiff h]
+    · rw [ite_eq_right h, Matrix.one_apply_ne fun e : p = q => h (e ▸ rfl)])
   map_zero' := Subtype.ext (by ext; change (if _ then (0 : ℂ) else 0) = 0; simp)
   map_add' A B := Subtype.ext (Matrix.ext fun p q => by
     change (if _ then A.1 _ _ + B.1 _ _ else 0) = (if _ then A.1 _ _ else 0) + (if _ then
@@ -606,36 +606,36 @@ private noncomputable def pStep (m : ℕ) : PAlg m →⋆ₐ[ℂ] PAlg (m + 1) w
         A.1 (pInit p) (pInit r) else 0) *
         (if r.1 (Fin.last (m + 1)) = q.1 (Fin.last (m + 1)) then B.1 (pInit r) (pInit q) else 0)
     by_cases h : p.1 (Fin.last (m + 1)) = q.1 (Fin.last (m + 1))
-    · rw [if_pos h, Matrix.mul_apply]
+    · rw [ite_eq_left h, Matrix.mul_apply]
       let v := p.1 (Fin.last (m + 1))
       have hpv : a4Adj ((pInit p).1 (Fin.last m)) v := p.2.2 (Fin.last m)
       symm; refine Finset.sum_bij_ne_zero (fun r _ _ => pInit r)
         (fun _ _ _ => Finset.mem_univ _)
         (fun r₁ _ h1 r₂ _ h2 he => Subtype.ext (funext fun i => Fin.lastCases (by
           have e1 : r₁.1 (Fin.last (m + 1)) = v := by
-            by_contra hn; exact h1 (by rw [if_neg (Ne.symm hn), zero_mul])
+            by_contra hn; exact h1 (by rw [ite_eq_right (Ne.symm hn), zero_mul])
           have e2 : r₂.1 (Fin.last (m + 1)) = v := by
-            by_contra hn; exact h2 (by rw [if_neg (Ne.symm hn), zero_mul])
+            by_contra hn; exact h2 (by rw [ite_eq_right (Ne.symm hn), zero_mul])
           exact e1.trans e2.symm) (fun j => congrArg (fun u : A4Path m => u.1 j) he) i))
         (fun s _ hs => by
           have hes : s.1 (Fin.last m) = (pInit p).1 (Fin.last m) := by
             by_contra hn; exact hs (by rw [A.2 _ _ (Ne.symm hn), zero_mul])
           refine ⟨pSnoc s v (hes.symm ▸ hpv), Finset.mem_univ _, ?_, pInit_snoc s v _⟩
           have hv' := pSnoc_last s v (hes.symm ▸ hpv)
-          rwa [if_pos hv'.symm, if_pos (hv'.trans h), pInit_snoc])
+          rwa [ite_eq_left hv'.symm, ite_eq_left (hv'.trans h), pInit_snoc])
         (fun r _ hr => by
           have hrv : r.1 (Fin.last (m + 1)) = v := by
-            by_contra hn; exact hr (by rw [if_neg (Ne.symm hn), zero_mul])
-          rw [if_pos hrv.symm, if_pos (hrv.trans h)])
-    · rw [if_neg h]; symm; refine Finset.sum_eq_zero fun r _ => ?_
+            by_contra hn; exact hr (by rw [ite_eq_right (Ne.symm hn), zero_mul])
+          rw [ite_eq_left hrv.symm, ite_eq_left (hrv.trans h)])
+    · rw [ite_eq_right h]; symm; refine Finset.sum_eq_zero fun r _ => ?_
       by_cases h1 : p.1 (Fin.last (m + 1)) = r.1 (Fin.last (m + 1))
-      · rw [if_neg (fun h2 => h (h1.trans h2)), mul_zero]
-      · rw [if_neg h1, zero_mul])
+      · rw [ite_eq_right (fun h2 => h (h1.trans h2)), mul_zero]
+      · rw [ite_eq_right h1, zero_mul])
   map_star' A := Subtype.ext (by
     ext p q; change (if _ then star (A.1 _ _) else 0) = star (if _ then A.1 _ _ else 0)
     by_cases h1 : p.1 (Fin.last (m + 1)) = q.1 (Fin.last (m + 1))
-    · rw [if_pos h1, if_pos h1.symm]
-    · rw [if_neg h1, if_neg fun e => h1 e.symm, star_zero])
+    · rw [ite_eq_left h1, ite_eq_left h1.symm]
+    · rw [ite_eq_right h1, ite_eq_right fun e => h1 e.symm, star_zero])
 
 private noncomputable def pTr (m : ℕ) (A : PAlg m) : ℂ :=
   ((a4Phi : ℂ)⁻¹) ^ m * ∑ p : A4Path m, (a4Mu (p.1 (Fin.last m)) : ℂ) * A.1 p p
@@ -651,7 +651,7 @@ private theorem pTr_props :
   obtain ⟨_, _, hphi, _, _, _, hphiC⟩ := a4Phi_props
   obtain ⟨hmu, hpf⟩ := a4Mu_props
   have hst : ∀ m (A : PAlg m), pTr (m + 1) (pStep m A) = pTr m A := fun m A => by
-    dsimp [pTr, pStep]; simp_rw [if_true]
+    dsimp [pTr, pStep]; simp_rw [ite_true]
     have hsum : ∑ q : A4Path (m + 1), (a4Mu (q.1 (Fin.last (m + 1))) : ℂ) *
       A.1 (pInit q) (pInit q) =
         (a4Phi : ℂ) * ∑ p : A4Path m, (a4Mu (p.1 (Fin.last m)) : ℂ) * A.1 p p := by
@@ -744,7 +744,8 @@ private noncomputable def pE (m r : ℕ) (hr : r + 2 ≤ m) : PAlg m :=
   let i2 : Fin (m + 1) := ⟨r + 2, by omega⟩
   ⟨fun p q => if p.1 i0 = p.1 i2 ∧ ∀ t : Fin (m + 1), t ≠ i1 → p.1 t = q.1 t then
       (((Real.sqrt (a4Mu (p.1 i1) * a4Mu (q.1 i1)) / (a4Phi * a4Mu (p.1 i0)) : ℝ) : ℂ)) else 0,
-   fun p q hpq => if_neg fun h => hpq (h.2 (Fin.last m) (Fin.ne_of_val_ne (by dsimp [i1]; omega)))⟩
+   fun p q hpq => ite_eq_right fun h =>
+     hpq (h.2 (Fin.last m) (Fin.ne_of_val_ne (by dsimp [i1]; omega)))⟩
 
 private theorem pE_splice {m r : ℕ} (hr : r + 2 ≤ m) (p : A4Path m) (v : Fin 4)
     (h02 : p.1 ⟨r, by omega⟩ = p.1 ⟨r + 2, by omega⟩) (hadj : a4Adj (p.1 ⟨r, by omega⟩) v) :
@@ -752,17 +753,18 @@ private theorem pE_splice {m r : ℕ} (hr : r + 2 ≤ m) (p : A4Path m) (v : Fin
       ∀ t : Fin (m + 1), t ≠ ⟨r + 1, by omega⟩ → s.1 t = p.1 t := by
   let f : Fin (m + 1) → Fin 4 := fun t => if t = ⟨r + 1, by omega⟩ then v else p.1 t
   refine ⟨⟨f, show f 0 = 0 by
-    dsimp only [f]; rw [if_neg (Fin.ne_of_val_ne (by dsimp; omega))]; exact p.2.1,
+    dsimp only [f]; rw [ite_eq_right (Fin.ne_of_val_ne (by dsimp; omega))]; exact p.2.1,
     fun i => show a4Adj (f i.castSucc) (f i.succ) by
       dsimp [f]; by_cases h1 : i.1 = r
-      · rw [if_neg (Fin.ne_of_val_ne (by dsimp; omega)), if_pos (Fin.ext (by dsimp; omega)),
+      · rw [ite_eq_right (Fin.ne_of_val_ne (by dsimp; omega)),
+          ite_eq_left (Fin.ext (by dsimp; omega)),
           show i.castSucc = ⟨r, by omega⟩ from Fin.ext h1]; exact hadj
       · by_cases h2 : i.1 = r + 1
-        · rw [if_pos (Fin.ext h2), if_neg (Fin.ne_of_val_ne (by dsimp; omega)),
+        · rw [ite_eq_left (Fin.ext h2), ite_eq_right (Fin.ne_of_val_ne (by dsimp; omega)),
             show i.succ = ⟨r + 2, by omega⟩ from Fin.ext (by dsimp; omega), ← h02]; exact hadj.symm
-        · rw [if_neg (Fin.ne_of_val_ne (by dsimp; omega)),
-            if_neg (Fin.ne_of_val_ne (by dsimp; omega))]; exact p.2.2 i⟩,
-    by dsimp only [f]; exact if_pos rfl, fun t ht => by dsimp only [f]; exact if_neg ht⟩
+        · rw [ite_eq_right (Fin.ne_of_val_ne (by dsimp; omega)),
+            ite_eq_right (Fin.ne_of_val_ne (by dsimp; omega))]; exact p.2.2 i⟩,
+    by dsimp only [f]; exact ite_eq_left rfl, fun t ht => by dsimp only [f]; exact ite_eq_right ht⟩
 
 private theorem pE_sq_rt (a b c : ℝ) (ha : 0 < a) (hb : 0 < b) (_ : 0 < c) :
     Real.sqrt (a * b) * Real.sqrt (b * c) = b * Real.sqrt (a * c) := by
@@ -796,7 +798,7 @@ private theorem pE_braid : ∀ m r (hr : r + 3 ≤ m),
           (if v.1 i0 = v.1 i2 ∧ ∀ t, t ≠ i1 → v.1 t = q.1 t then _ else 0) =
           _ * if p.1 i0 = p.1 i2 ∧ ∀ t, t ≠ i1 → p.1 t = q.1 t then _ else 0
         by_cases hc : p.1 i0 = p.1 i2 ∧ ∀ t, t ≠ i1 → p.1 t = q.1 t
-        · rw [if_pos hc]
+        · rw [ite_eq_left hc]
           have hadj : a4Adj (p.1 i0) (p.1 i3) := hc.1 ▸ p.2.2 ⟨r + 2, by omega⟩
           obtain ⟨u₀, hu₀1, hu₀t⟩ := pE_splice (by omega : r + 2 ≤ m) p (p.1 i3) hc.1 hadj
           rw [Finset.sum_eq_single u₀]
@@ -809,7 +811,8 @@ private theorem pE_braid : ∀ m r (hr : r + 3 ≤ m),
                 ⟨by
                     rw [hu₀t i0 n01, hu₀t i2 n12.symm, hc.1], fun t ht =>
                       (hu₀t t ht).trans (hc.2 t ht)⟩
-              rw [if_pos c1, if_pos c2, if_pos c3, hu₀1, hu₀t i0 n01, hu₀t i2 n12.symm, hc.1,
+              rw [ite_eq_left c1, ite_eq_left c2, ite_eq_left c3, hu₀1, hu₀t i0 n01,
+                hu₀t i2 n12.symm, hc.1,
                 ← Complex.ofReal_mul, ← Complex.ofReal_mul, ← Complex.ofReal_mul]; congr 1
               have h1 : Real.sqrt (a4Mu (p.1 i3) * a4Mu (p.1 i3)) = a4Mu (p.1 i3) :=
                 Real.sqrt_mul_self (hmu _).le
@@ -845,9 +848,9 @@ private theorem pE_braid : ∀ m r (hr : r + 3 ≤ m),
                 · exact mul_zero _
                 · exact zero_mul _
                 · exact zero_mul _, zero_mul]
-            · rw [if_neg c3, mul_zero]
+            · rw [ite_eq_right c3, mul_zero]
           · intro hm; exact absurd (Finset.mem_univ _) hm
-        · rw [if_neg hc, mul_zero]; refine Finset.sum_eq_zero fun v _ => ?_
+        · rw [ite_eq_right hc, mul_zero]; refine Finset.sum_eq_zero fun v _ => ?_
           by_cases c3 : v.1 i0 = v.1 i2 ∧ ∀ t, t ≠ i1 → v.1 t = q.1 t
           · rw [Finset.sum_eq_zero fun u _ => by
               split_ifs with c1 c2
@@ -858,7 +861,7 @@ private theorem pE_braid : ∀ m r (hr : r + 3 ≤ m),
               · exact mul_zero _
               · exact zero_mul _
               · exact zero_mul _, zero_mul]
-          · rw [if_neg c3, mul_zero]
+          · rw [ite_eq_right c3, mul_zero]
       · change ∑ v : A4Path m, (∑ u : A4Path m, (pE m (r + 1) hr).1 p u * (pE m r _).1 u v) *
           (pE m (r + 1) hr).1 v q = (((a4Phi ^ 2)⁻¹ : ℝ) : ℂ) * (pE m (r + 1) hr).1 p q
         dsimp [pE]
@@ -868,7 +871,7 @@ private theorem pE_braid : ∀ m r (hr : r + 3 ≤ m),
           (if v.1 i1 = v.1 i3 ∧ ∀ t, t ≠ i2 → v.1 t = q.1 t then _ else 0) =
           _ * if p.1 i1 = p.1 i3 ∧ ∀ t, t ≠ i2 → p.1 t = q.1 t then _ else 0
         by_cases hc : p.1 i1 = p.1 i3 ∧ ∀ t, t ≠ i2 → p.1 t = q.1 t
-        · rw [if_pos hc]
+        · rw [ite_eq_left hc]
           have hadj : a4Adj (p.1 i1) (p.1 i0) := (p.2.2 ⟨r, by omega⟩).symm
           obtain ⟨u₀, hu₀2, hu₀t⟩ := pE_splice hr p (p.1 i0) hc.1 hadj
           rw [Finset.sum_eq_single u₀, Finset.sum_eq_single u₀]
@@ -880,7 +883,7 @@ private theorem pE_braid : ∀ m r (hr : r + 3 ≤ m),
               ⟨by
                   rw [hu₀t i1 n12, hu₀t i3 n23.symm, hc.1], fun t ht =>
                     (hu₀t t ht).trans (hc.2 t ht)⟩
-            rw [if_pos c1, if_pos c2, if_pos c3, hu₀2, hu₀t i0 n02, hu₀t i1 n12,
+            rw [ite_eq_left c1, ite_eq_left c2, ite_eq_left c3, hu₀2, hu₀t i0 n02, hu₀t i1 n12,
               ← Complex.ofReal_mul, ← Complex.ofReal_mul, ← Complex.ofReal_mul]; congr 1
             rw [Real.sqrt_mul_self (hmu _).le, div_mul_div_comm, div_mul_div_comm,
               show Real.sqrt (a4Mu (p.1 i2) * a4Mu (p.1 i0)) * a4Mu (p.1 i1) *
@@ -911,9 +914,9 @@ private theorem pE_braid : ∀ m r (hr : r + 3 ≤ m),
                 · exact mul_zero _
                 · exact zero_mul _
                 · exact zero_mul _, zero_mul]
-            · rw [if_neg c3, mul_zero]
+            · rw [ite_eq_right c3, mul_zero]
           · intro hm; exact absurd (Finset.mem_univ _) hm
-        · rw [if_neg hc, mul_zero]; refine Finset.sum_eq_zero fun v _ => ?_
+        · rw [ite_eq_right hc, mul_zero]; refine Finset.sum_eq_zero fun v _ => ?_
           by_cases c3 : v.1 i1 = v.1 i3 ∧ ∀ t, t ≠ i2 → v.1 t = q.1 t
           · rw [Finset.sum_eq_zero fun u _ => by
               split_ifs with c1 c2
@@ -924,7 +927,7 @@ private theorem pE_braid : ∀ m r (hr : r + 3 ≤ m),
               · exact mul_zero _
               · exact zero_mul _
               · exact zero_mul _, zero_mul]
-          · rw [if_neg c3, mul_zero]
+          · rw [ite_eq_right c3, mul_zero]
 
 private theorem pE_adjoin : ∀ m (A : PAlg m), A ∈ StarAlgebra.adjoin ℂ
     {B : PAlg m | ∃ (r : ℕ) (hr : r + 2 ≤ m), B = pE m r hr} := by
@@ -991,7 +994,7 @@ private theorem pE_adjoin : ∀ m (A : PAlg m), A ∈ StarAlgebra.adjoin ℂ
                   change (if _ then (pE m r hr).1 _ _ else 0) = (pE (m + 1) r _).1 p q
                   dsimp [pE, pInit]
                   by_cases hl : p.1 (Fin.last (m + 1)) = q.1 (Fin.last (m + 1))
-                  · rw [if_pos hl]
+                  · rw [ite_eq_left hl]
                     have hiff : (∀ t : Fin (m + 1), t ≠ ⟨r + 1, by omega⟩ → p.1 t.castSucc =
                       q.1 t.castSucc) ↔
                         (∀ t : Fin (m + 2), t ≠ ⟨r + 1, by omega⟩ → p.1 t = q.1 t) :=
@@ -999,7 +1002,7 @@ private theorem pE_adjoin : ∀ m (A : PAlg m), A ∈ StarAlgebra.adjoin ℂ
                         (Fin.ne_of_val_ne fun e => ht (Fin.ext e))) t,
                        fun h t ht => h t.castSucc (Fin.ne_of_val_ne fun e => ht (Fin.ext e))⟩
                     exact if_congr (and_congr Iff.rfl hiff) rfl rfl
-                  · rw [if_neg hl, if_neg fun h => hl (h.2 (Fin.last (m + 1))
+                  · rw [ite_eq_right hl, ite_eq_right fun h => hl (h.2 (Fin.last (m + 1))
                       (Fin.ne_of_val_ne (by dsimp; omega)))])]
               exact StarAlgebra.subset_adjoin ℂ {B : PAlg (m + 1) | ∃ (r : ℕ) (hr : r + 2 ≤ m + 1),
                 B = pE (m + 1) r hr} ⟨r, by omega, rfl⟩)
@@ -1051,13 +1054,13 @@ private theorem pE_adjoin : ∀ m (A : PAlg m), A ∈ StarAlgebra.adjoin ℂ
                   have s1 : (pStep (k + 1) (eu (pInit p) a (by simp [a, pSnoc]))).1 p a' = 1 := by
                     change (if p.1 (Fin.last (k + 2)) = a'.1 (Fin.last (k + 2)) then
                       Matrix.single (pInit p) a (1 : ℂ) (pInit p) (pInit a') else 0) = 1
-                    rw [if_pos ha'.symm, hpa, Matrix.single_apply_same]
+                    rw [ite_eq_left ha'.symm, hpa, Matrix.single_apply_same]
                   have s3 : (pStep (k + 1) (eu b (pInit q) (by simp [b, pSnoc]))).1 b' q = 1 := by
                     change (if b'.1 (Fin.last (k + 2)) = q.1 (Fin.last (k + 2)) then
                       Matrix.single b (pInit q) (1 : ℂ) (pInit b') (pInit q) else 0) = 1
-                    rw [if_pos (hb'.trans h), hpb, Matrix.single_apply_same]
+                    rw [ite_eq_left (hb'.trans h), hpb, Matrix.single_apply_same]
                   rw [s1, s3, one_mul, mul_one, Matrix.single_apply_same, mul_one]
-                  dsimp only [pE]; rw [if_pos ⟨h02, hab'⟩]
+                  dsimp only [pE]; rw [ite_eq_left ⟨h02, hab'⟩]
                   have e1 : a'.1 ⟨k + 1, by omega⟩ = a.1 (Fin.last (k + 1)) :=
                     pSnoc_cast a w _ (Fin.last (k + 1))
                   have e2 : b'.1 ⟨k + 1, by omega⟩ = b.1 (Fin.last (k + 1)) :=
@@ -1079,7 +1082,8 @@ private theorem pE_adjoin : ∀ m (A : PAlg m), A ∈ StarAlgebra.adjoin ℂ
                   · simp
                   · simp
                 · intro hm; exact absurd (Finset.mem_univ _) hm
-              · rw [Matrix.single_apply, if_neg fun e : p = x ∧ q = y => hxy ⟨e.1.symm, e.2.symm⟩,
+              · rw [Matrix.single_apply,
+                  ite_eq_right fun e : p = x ∧ q = y => hxy ⟨e.1.symm, e.2.symm⟩,
                   mul_zero]
                 refine Finset.sum_eq_zero fun s _ => ?_
                 by_cases h2 : s.1 (Fin.last (k + 2)) = y.1 (Fin.last (k + 2)) ∧
@@ -1103,7 +1107,7 @@ private theorem pE_adjoin : ∀ m (A : PAlg m), A ∈ StarAlgebra.adjoin ℂ
                             (fun j => congrArg (fun u : A4Path (k + 1) => u.1 j) h1.2.1) t),
                           Subtype.ext (funext fun t => Fin.lastCases hy
                             (fun j => congrArg (fun u : A4Path (k + 1) => u.1 j) h2.2.2) t)⟩)
-                    dsimp [pE]; rw [if_neg hne, mul_zero]
+                    dsimp [pE]; rw [ite_eq_right hne, mul_zero]
                   · dsimp [pStep, eu, Matrix.single]; split_ifs with c1 c2
                     · exact absurd ⟨c1, c2.1.symm, c2.2.symm⟩ h1
                     · exact zero_mul _
@@ -1226,8 +1230,9 @@ private theorem pE_adjoin : ∀ m (A : PAlg m), A ∈ StarAlgebra.adjoin ℂ
                           exact absurd (congrArg Fin.val h1) (by norm_num)
                         have h11 : p1.1 3 = q1.1 3 := (pSnoc_last (pInit p) 1 _).trans
                           (pSnoc_last (pInit q) 1 _).symm
-                        rw [ex, ey, Matrix.single_apply, if_neg fun e : p = p1 ∧ q = q1 => hne e.1,
-                          Matrix.single_apply_same, if_pos h11, pInit_snoc, pInit_snoc,
+                        rw [ex, ey, Matrix.single_apply,
+                          ite_eq_right fun e : p = p1 ∧ q = q1 => hne e.1,
+                          Matrix.single_apply_same, ite_eq_left h11, pInit_snoc, pInit_snoc,
                           Matrix.single_apply_same, sub_self]
                       · have ex : x = p := Subtype.ext (funext fun i => Fin.lastCases
                           (hx3.trans hp3.symm)
@@ -1240,9 +1245,9 @@ private theorem pE_adjoin : ∀ m (A : PAlg m), A ∈ StarAlgebra.adjoin ℂ
                             (congrArg (fun u : A4Path 3 => u.1 (Fin.last 3)) e)).trans hp3
                           exact absurd (congrArg Fin.val h1) (by norm_num)
                         have hpq3 : p.1 3 = q.1 3 := h
-                        rw [ex, ey, Matrix.single_apply_same, if_pos hpq3,
+                        rw [ex, ey, Matrix.single_apply_same, ite_eq_left hpq3,
                           Matrix.single_apply_same, Matrix.single_apply,
-                          if_neg fun e : p1 = p ∧ q1 = q => hne e.1, sub_zero]
+                          ite_eq_right fun e : p1 = p ∧ q1 = q => hne e.1, sub_zero]
                     · have hne1 : ¬(p = x ∧ q = y) := fun ⟨e1, e2⟩ => hi ⟨e1 ▸ rfl, e2 ▸ rfl,
                         e1 ▸ e2 ▸ h⟩
                       have h11 : p1.1 3 = q1.1 3 := (pSnoc_last (pInit p) 1 _).trans
@@ -1250,10 +1255,11 @@ private theorem pE_adjoin : ∀ m (A : PAlg m), A ∈ StarAlgebra.adjoin ℂ
                       have hne2 : ¬(p1 = x ∧ q1 = y) := fun ⟨e1, e2⟩ => hi
                         ⟨e1 ▸ pInit_snoc _ _ _, e2 ▸ pInit_snoc _ _ _,
                          by rw [← e1, ← e2]; exact h11⟩
-                      rw [Matrix.single_apply p q, if_neg hne1, Matrix.single_apply p1 q1,
-                        if_neg hne2, sub_zero]
+                      rw [Matrix.single_apply p q, ite_eq_right hne1, Matrix.single_apply p1 q1,
+                        ite_eq_right hne2, sub_zero]
                       split_ifs with hl
-                      · rw [Matrix.single_apply, if_neg fun ⟨e1, e2⟩ => hi ⟨e1.symm, e2.symm, hl⟩]
+                      · rw [Matrix.single_apply,
+                          ite_eq_right fun ⟨e1, e2⟩ => hi ⟨e1.symm, e2.symm, hl⟩]
                       · rfl)
                 rw [hdiff]; exact (G 3).sub_mem (hstepG _) he1
               · obtain ⟨p₀, hp₀⟩ := hreach (k' + 1) (p.1 (Fin.last (k' + 3))) ⟨p, rfl⟩ (by omega)
@@ -1266,8 +1272,8 @@ private theorem pE_adjoin : ∀ m (A : PAlg m), A ∈ StarAlgebra.adjoin ℂ
             simp only [AddSubmonoidClass.coe_finsetSum, Matrix.sum_apply]
             rw [Finset.sum_eq_single x, Finset.sum_eq_single y]
             · by_cases h : x.1 (Fin.last (m + 1)) = y.1 (Fin.last (m + 1))
-              · simp [dif_pos h, eu]
-              · simp [dif_neg h, A.2 x y h]
+              · simp [dite_eq_left h, eu]
+              · simp [dite_eq_right h, A.2 x y h]
             · intro q _ hq; split_ifs <;> simp [eu, hq]
             · intro hm; exact absurd (Finset.mem_univ _) hm
             · intro p _ hp; exact Finset.sum_eq_zero fun q _ => by
@@ -1304,9 +1310,9 @@ private theorem pE_props :
           ← h _ (Fin.ne_of_val_ne (by dsimp; omega)), e], fun t ht => (h t ht).symm⟩⟩
       by_cases hc : p.1 ⟨r, by omega⟩ = p.1 ⟨r + 2, by omega⟩ ∧
           ∀ t : Fin (m + 1), t ≠ ⟨r + 1, by omega⟩ → p.1 t = q.1 t
-      · rw [if_pos hc, if_pos (hiff.mpr hc), Complex.conj_ofReal,
+      · rw [ite_eq_left hc, ite_eq_left (hiff.mpr hc), Complex.conj_ofReal,
           mul_comm (a4Mu (q.1 _)), hc.2 ⟨r, by omega⟩ (Fin.ne_of_val_ne (by dsimp; omega))]
-      · rw [if_neg hc, if_neg (mt hiff.mp hc), map_zero]),
+      · rw [ite_eq_right hc, ite_eq_right (mt hiff.mp hc), map_zero]),
     Subtype.ext (Matrix.ext fun p q => by
       change ∑ s : A4Path m, (pE m r hr).1 p s * (pE m r hr).1 s q = (pE m r hr).1 p q
       dsimp [pE]
@@ -1314,7 +1320,7 @@ private theorem pE_props :
       let i1 : Fin (m + 1) := ⟨r + 1, by omega⟩
       let i2 : Fin (m + 1) := ⟨r + 2, by omega⟩
       by_cases hc : p.1 i0 = p.1 i2 ∧ ∀ t, t ≠ i1 → p.1 t = q.1 t
-      · rw [if_pos hc]
+      · rw [ite_eq_left hc]
         have hbij : ∑ s : A4Path m,
             (if p.1 i0 = p.1 i2 ∧ ∀ t, t ≠ i1 → p.1 t = s.1 t then
               ((Real.sqrt (a4Mu (p.1 i1) * a4Mu (s.1 i1)) / (a4Phi * a4Mu (p.1 i0)) : ℝ) : ℂ) else
@@ -1327,7 +1333,8 @@ private theorem pE_props :
                 (a4Phi * a4Mu (p.1 i0)) ^ 2 : ℝ) : ℂ) :=
           (Finset.sum_filter_of_ne (p := fun s : A4Path m => ∀ t, t ≠ i1 → p.1 t = s.1 t)
             fun s _ h0 => by
-              by_contra hn; exact h0 (by rw [if_neg (fun h => hn h.2), zero_mul])).symm.trans <|
+              by_contra hn
+              exact h0 (by rw [ite_eq_right (fun h => hn h.2), zero_mul])).symm.trans <|
           Finset.sum_bij (fun (s : A4Path m) _ => s.1 i1)
             (fun s hs => Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
               rw [(Finset.mem_filter.mp hs).2 i0 (Fin.ne_of_val_ne (by dsimp [i0, i1]; omega))]
@@ -1346,7 +1353,7 @@ private theorem pE_props :
                 (h1 i0 (Fin.ne_of_val_ne (by dsimp [i0, i1]; omega))).symm
               have hs2 : s.1 i2 = p.1 i2 :=
                 (h1 i2 (Fin.ne_of_val_ne (by dsimp [i2, i1]; omega))).symm
-              rw [if_pos ⟨hc.1, h1⟩, if_pos ⟨by rw [hs0, hs2, hc.1],
+              rw [ite_eq_left ⟨hc.1, h1⟩, ite_eq_left ⟨by rw [hs0, hs2, hc.1],
                 fun t ht => (h1 t ht).symm.trans (hc.2 t ht)⟩, hs0, ← Complex.ofReal_mul]
               congr 1; rw [div_mul_div_comm, ← sq, pE_sq_rt _ _ _ (hmu _) (hmu _) (hmu _)])
         have hsplit : ∑ s : A4Path m,
@@ -1363,7 +1370,7 @@ private theorem pE_props :
         rw [hsplit, hpf (p.1 i0), ← Complex.ofReal_mul]; congr 1
         have hd : a4Phi * a4Mu (p.1 i0) ≠ 0 := (mul_pos hphi (hmu _)).ne'
         field_simp [hd]; ring
-      · rw [if_neg hc]; refine Finset.sum_eq_zero fun s _ => ?_
+      · rw [ite_eq_right hc]; refine Finset.sum_eq_zero fun s _ => ?_
         split_ifs with h1 h2
         · exact absurd ⟨h1.1, fun t ht => (h1.2 t ht).trans (h2.2 t ht)⟩ hc
         · exact mul_zero _
@@ -1374,14 +1381,14 @@ private theorem pE_props :
         (pE m r hr).1 (pInit p) (pInit q) else 0) = (pE (m + 1) r _).1 p q
       dsimp [pE, pInit]
       by_cases hl : p.1 (Fin.last (m + 1)) = q.1 (Fin.last (m + 1))
-      · rw [if_pos hl]
+      · rw [ite_eq_left hl]
         have hiff : (∀ t : Fin (m + 1), t ≠ ⟨r + 1, by omega⟩ → p.1 t.castSucc = q.1 t.castSucc) ↔
             (∀ t : Fin (m + 2), t ≠ ⟨r + 1, by omega⟩ → p.1 t = q.1 t) :=
           ⟨fun h t => Fin.lastCases (fun _ => hl) (fun j ht => h j (Fin.ne_of_val_ne
             fun e => ht (Fin.ext e))) t,
            fun h t ht => h t.castSucc (Fin.ne_of_val_ne fun e => ht (Fin.ext e))⟩
         exact if_congr (and_congr Iff.rfl hiff) rfl rfl
-      · rw [if_neg hl, if_neg fun h => hl (h.2 (Fin.last (m + 1))
+      · rw [ite_eq_right hl, ite_eq_right fun h => hl (h.2 (Fin.last (m + 1))
           (Fin.ne_of_val_ne (by dsimp; omega)))]),
     fun m r s hr hs hrs => Subtype.ext (Matrix.ext fun p q => by
       change ∑ u : A4Path m, (pE m r hr).1 p u * (pE m s hs).1 u q =
@@ -1442,16 +1449,17 @@ private theorem pE_props :
       · obtain ⟨u₁, u₂, h1, h2, a1, a2, a3, b1, b2, b3⟩ := hcond hc
         rw [Finset.sum_eq_single u₁, Finset.sum_eq_single u₂]
         · obtain ⟨c1, c2⟩ := (h1 u₁).mpr rfl; obtain ⟨d1, d2⟩ := (h2 u₂).mpr rfl
-          rw [if_pos c1, if_pos c2, if_pos d1, if_pos d2, a1, a2, a3, b1, b2, b3, mul_comm]
+          rw [ite_eq_left c1, ite_eq_left c2, ite_eq_left d1, ite_eq_left d2, a1, a2, a3, b1, b2,
+            b3, mul_comm]
         · intro u _ hu
           by_cases d : p.1 ⟨s, by omega⟩ = p.1 ⟨s + 2, by omega⟩ ∧ ∀ t, t ≠ s1 → p.1 t = u.1 t
-          · rw [if_neg fun d' => hu ((h2 u).mp ⟨d, d'⟩), mul_zero]
-          · rw [if_neg d, zero_mul]
+          · rw [ite_eq_right fun d' => hu ((h2 u).mp ⟨d, d'⟩), mul_zero]
+          · rw [ite_eq_right d, zero_mul]
         · intro hm; exact absurd (Finset.mem_univ _) hm
         · intro u _ hu
           by_cases c : p.1 ⟨r, by omega⟩ = p.1 ⟨r + 2, by omega⟩ ∧ ∀ t, t ≠ r1 → p.1 t = u.1 t
-          · rw [if_neg fun c' => hu ((h1 u).mp ⟨c, c'⟩), mul_zero]
-          · rw [if_neg c, zero_mul]
+          · rw [ite_eq_right fun c' => hu ((h1 u).mp ⟨c, c'⟩), mul_zero]
+          · rw [ite_eq_right c, zero_mul]
         · intro hm; exact absurd (Finset.mem_univ _) hm
       · exact (Finset.sum_eq_zero fun u _ => by
           split_ifs with c1 c2
@@ -1488,9 +1496,9 @@ private theorem pE_props :
             (a4Phi : ℂ)⁻¹ * ((a4Mu ((pInit p).1 (Fin.last (r + 1))) : ℂ) * A.1 (pInit p) (pInit p))
           else 0 := fun p => by
         by_cases hp : p.1 (Fin.last (r + 2)) = (pInit p).1 ⟨r, by omega⟩
-        · rw [if_pos hp, Finset.sum_eq_single p]
+        · rw [ite_eq_left hp, Finset.sum_eq_single p]
           · have h02 : p.1 ⟨r, by omega⟩ = p.1 ⟨r + 2, by omega⟩ := hp.symm
-            rw [if_pos rfl, if_pos ⟨h02, fun _ _ => rfl⟩, Real.sqrt_mul_self (hmu _).le]
+            rw [ite_eq_left rfl, ite_eq_left ⟨h02, fun _ _ => rfl⟩, Real.sqrt_mul_self (hmu _).le]
             have he1 : p.1 ⟨r + 1, by omega⟩ = (pInit p).1 (Fin.last (r + 1)) := rfl
             have he2 : p.1 (Fin.last (r + 2)) = p.1 ⟨r, by omega⟩ := hp
             rw [he1, he2]; push_cast
@@ -1508,7 +1516,7 @@ private theorem pE_props :
             · exact zero_mul _
             · exact zero_mul _
           · intro hm; exact absurd (Finset.mem_univ _) hm
-        · rw [if_neg hp, mul_eq_zero]; refine Or.inr (Finset.sum_eq_zero fun s _ => ?_)
+        · rw [ite_eq_right hp, mul_eq_zero]; refine Or.inr (Finset.sum_eq_zero fun s _ => ?_)
           split_ifs with c1 c2
           · exfalso; apply hp
             have h1 := c2.2 ⟨r, by omega⟩ (Fin.ne_of_val_ne (by dsimp; omega))
@@ -1527,7 +1535,7 @@ private theorem pE_props :
         rw [Finset.mul_sum]
         refine (Finset.sum_filter_of_ne
           (p := fun p : A4Path (r + 2) => p.1 (Fin.last (r + 2)) = (pInit p).1 ⟨r, by omega⟩)
-          fun p _ h0 => by by_contra hn; exact h0 (if_neg hn)).symm.trans ?_
+          fun p _ h0 => by by_contra hn; exact h0 (ite_eq_right hn)).symm.trans ?_
         exact Finset.sum_bij (fun (p : A4Path (r + 2)) _ => pInit p)
           (fun _ _ => Finset.mem_univ _)
           (fun p₁ h₁ p₂ h₂ he => Subtype.ext (funext fun i => Fin.lastCases
@@ -1541,7 +1549,7 @@ private theorem pE_props :
             refine ⟨pSnoc q (q.1 ⟨r, by omega⟩) ha, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩,
               pInit_snoc q _ ha⟩
             rw [pSnoc_last, pInit_snoc])
-          (fun p hp => if_pos (Finset.mem_filter.mp hp).2)
+          (fun p hp => ite_eq_left (Finset.mem_filter.mp hp).2)
       rw [hsum, ← mul_assoc, pow_succ, show ((a4Phi : ℂ)⁻¹) ^ (r + 1) * (a4Phi : ℂ)⁻¹ *
         (a4Phi : ℂ)⁻¹ = (((a4Phi ^ 2)⁻¹ : ℝ) : ℂ) * ((a4Phi : ℂ)⁻¹) ^ (r + 1) by
           push_cast; ring, mul_assoc],
@@ -1606,35 +1614,35 @@ private theorem pEu_props {m : ℕ} :
       change star (Matrix.single p q (1 : ℂ) b a) = Matrix.single q p 1 a b
       by_cases h : a = q ∧ b = p
       · rcases h with ⟨rfl, rfl⟩; simp
-      · rw [Matrix.single_apply, if_neg fun e : p = b ∧ q = a => h ⟨e.2.symm, e.1.symm⟩,
-          Matrix.single_apply, if_neg fun e : q = a ∧ p = b => h ⟨e.1.symm, e.2.symm⟩,
+      · rw [Matrix.single_apply, ite_eq_right fun e : p = b ∧ q = a => h ⟨e.2.symm, e.1.symm⟩,
+          Matrix.single_apply, ite_eq_right fun e : q = a ∧ p = b => h ⟨e.1.symm, e.2.symm⟩,
           star_zero]),
    fun p q r s h1 h2 => Subtype.ext (Matrix.ext fun a b => by
       change (Matrix.single p q (1 : ℂ) * Matrix.single r s (1 : ℂ)) a b =
         (if h : q = r then pEu p s (h1.trans (h ▸ h2)) else 0).1 a b
       by_cases h : q = r
-      · cases h; rw [dif_pos rfl, Matrix.single_mul_single_same, one_mul]; rfl
-      · rw [dif_neg h]
+      · cases h; rw [dite_eq_left rfl, Matrix.single_mul_single_same, one_mul]; rfl
+      · rw [dite_eq_right h]
         change ∑ c, Matrix.single p q (1 : ℂ) a c * Matrix.single r s (1 : ℂ) c b = 0
         refine Finset.sum_eq_zero fun c _ => ?_
         by_cases hqc : q = c
-        · rw [Matrix.single_apply r s, if_neg fun e => h (hqc.trans e.1.symm), mul_zero]
-        · rw [Matrix.single_apply p q, if_neg fun e => hqc e.2, zero_mul]),
+        · rw [Matrix.single_apply r s, ite_eq_right fun e => h (hqc.trans e.1.symm), mul_zero]
+        · rw [Matrix.single_apply p q, ite_eq_right fun e => hqc e.2, zero_mul]),
    fun A => Subtype.ext (Matrix.ext fun a b => by
       simp only [AddSubmonoidClass.coe_finsetSum, Matrix.sum_apply]
       rw [Finset.sum_eq_single a, Finset.sum_eq_single b]
       · by_cases h : a.1 (Fin.last m) = b.1 (Fin.last m)
-        · simp [dif_pos h, pEu]
-        · simp [dif_neg h, A.2 a b h]
+        · simp [dite_eq_left h, pEu]
+        · simp [dite_eq_right h, A.2 a b h]
       · intro q _ hq; split_ifs with h
         · change (A.1 a q • Matrix.single a q (1 : ℂ)) a b = 0
-          rw [Matrix.smul_apply, Matrix.single_apply, if_neg fun e => hq e.2, smul_zero]
+          rw [Matrix.smul_apply, Matrix.single_apply, ite_eq_right fun e => hq e.2, smul_zero]
         · rfl
       · intro hm; exact absurd (Finset.mem_univ _) hm
       · intro p _ hp; refine Finset.sum_eq_zero fun q _ => ?_
         split_ifs with h
         · change (A.1 p q • Matrix.single p q (1 : ℂ)) a b = 0
-          rw [Matrix.smul_apply, Matrix.single_apply, if_neg fun e => hp e.1, smul_zero]
+          rw [Matrix.smul_apply, Matrix.single_apply, ite_eq_right fun e => hp e.1, smul_zero]
         · rfl
       · intro hm; exact absurd (Finset.mem_univ _) hm)⟩
 
@@ -1689,7 +1697,7 @@ private theorem pAlg_l2_bound {m n : ℕ} (h : m ≤ n) (A : PAlg m) (B : PAlg n
         (pTr n (star B * B)).re := fun p q hpq => by
     have hP : ∀ u : A4Path m, star (pEu u u rfl) = pEu u u rfl ∧
         pEu u u rfl * pEu u u rfl = pEu u u rfl :=
-      fun u => ⟨pEu_props.1 u u rfl, by rw [pEu_props.2.1, dif_pos rfl]⟩
+      fun u => ⟨pEu_props.1 u u rfl, by rw [pEu_props.2.1, dite_eq_left rfl]⟩
     refine ⟨?_, ?_⟩
     · have : star (pStepTo h (pEu p q hpq) * B) * (pStepTo h (pEu p q hpq) * B) =
           star B * pStepTo h (pEu q q rfl) * B := by
@@ -1697,7 +1705,7 @@ private theorem pAlg_l2_bound {m n : ℕ} (h : m ≤ n) (A : PAlg m) (B : PAlg n
             = star B * ((star (pStepTo h (pEu p q hpq)) * pStepTo h (pEu p q hpq)) * B) := by
               rw [star_mul]; simp only [mul_assoc]
           _ = star B * pStepTo h (pEu q q rfl) * B := by
-              rw [← map_star, ← map_mul, pEu_props.1, pEu_props.2.1, dif_pos rfl, mul_assoc]
+              rw [← map_star, ← map_mul, pEu_props.1, pEu_props.2.1, dite_eq_left rfl, mul_assoc]
       rw [this]; exact hproj _ (hP q).1 (hP q).2 B
     · have h1 : pTr n (star (B * pStepTo h (pEu p q hpq)) * (B * pStepTo h (pEu p q hpq))) =
           pTr n (star (star B) * pStepTo h (pEu p p rfl) * star B) := by
@@ -1707,7 +1715,7 @@ private theorem pAlg_l2_bound {m n : ℕ} (h : m ≤ n) (A : PAlg m) (B : PAlg n
             = B * ((pStepTo h (pEu p q hpq) * star (pStepTo h (pEu p q hpq))) * star B) := by
               simp only [mul_assoc]
           _ = B * pStepTo h (pEu p p rfl) * star B := by
-              rw [← map_star, ← map_mul, pEu_props.1, pEu_props.2.1, dif_pos rfl, mul_assoc]
+              rw [← map_star, ← map_mul, pEu_props.1, pEu_props.2.1, dite_eq_left rfl, mul_assoc]
       rw [h1, show (pTr n (star B * B)).re = (pTr n (star (star B) * star B)).re by
         rw [star_star, pTr_props.2.2.1]]
       exact hproj _ (hP p).1 (hP p).2 (star B)
@@ -1871,11 +1879,11 @@ private theorem a4_central_contract :
         ext p; simp only [Finset.mem_univ, Finset.mem_singleton, true_iff]
         exact Subtype.ext (funext fun i => by rw [Fin.eq_zero i, p.2.1])
       refine ⟨?_, ?_, ?_, ?_⟩ <;> dsimp only [sN, Sv] <;> rw [hu]
-      · rw [Finset.filter_singleton, if_pos rfl, Finset.card_singleton]
-      · rw [Finset.filter_singleton, if_neg (fun h : (0 : Fin 4) = 1 => by cases h),
+      · rw [Finset.filter_singleton, ite_eq_left rfl, Finset.card_singleton]
+      · rw [Finset.filter_singleton, ite_eq_right (fun h : (0 : Fin 4) = 1 => by cases h),
           Finset.card_empty]
-      · rw [Finset.filter_singleton, if_neg hne02, Finset.card_empty]
-      · rw [Finset.filter_singleton, if_neg (fun h : (0 : Fin 4) = 3 => by cases h),
+      · rw [Finset.filter_singleton, ite_eq_right hne02, Finset.card_empty]
+      · rw [Finset.filter_singleton, ite_eq_right (fun h : (0 : Fin 4) = 3 => by cases h),
           Finset.card_empty]
     rcases h0 with ⟨h00, h01, h02, h03⟩
     rcases hs_rec02 0 with ⟨h10, h11, h12, h13⟩
@@ -1913,7 +1921,7 @@ private theorem a4_central_contract :
       ∑ v ∈ Finset.univ.filter (a4Adj · w), (sN m v : ℂ) * cv m B v := fun m B w => by
     simp_rw [hmul]
     have hdiag : ∀ p : A4Path (m + 1), (pStep m B).1 p p = B.1 (pInit p) (pInit p) :=
-      fun p => if_pos rfl
+      fun p => ite_eq_left rfl
     simp_rw [hdiag]
     rw [← Finset.sum_fiberwise_of_maps_to (t := Finset.univ.filter (a4Adj · w))
       (g := fun p => (pInit p).1 (Fin.last m))
@@ -1941,7 +1949,7 @@ private theorem a4_central_contract :
     by_cases he : Even m
     · obtain ⟨a1, a2, _, _⟩ := (hs_ineq m hm).1 he
       have ho : ¬Even (m + 1) := by simpa [Nat.even_add_one] using he
-      dsimp only [gap]; rw [if_pos he, if_neg ho]
+      dsimp only [gap]; rw [ite_eq_left he, ite_eq_right ho]
       have r1 := hcv_rec m B 1; have r3 := hcv_rec m B 3
       rw [hf1, Finset.sum_pair hne02] at r1; rw [hf3, Finset.sum_singleton] at r3
       have hc3 : cv (m + 1) (pStep m B) 3 = cv m B 2 :=
@@ -1958,7 +1966,7 @@ private theorem a4_central_contract :
         show (0 : ℝ) < ((sN m 0 + sN m 2 : ℕ) : ℝ) from Nat.cast_pos.mpr (by omega)]
     · obtain ⟨a1, a2, _, _⟩ := (hs_ineq m hm).2 he
       have he' : Even (m + 1) := by simpa [Nat.even_add_one] using he
-      dsimp only [gap]; rw [if_neg he, if_pos he']
+      dsimp only [gap]; rw [ite_eq_right he, ite_eq_left he']
       have r0 := hcv_rec m B 0; have r2 := hcv_rec m B 2
       rw [hf0, Finset.sum_singleton] at r0; rw [hf2, Finset.sum_pair hne13] at r2
       have hc0 : cv (m + 1) (pStep m B) 0 = cv m B 1 :=
@@ -2059,10 +2067,10 @@ private theorem a4_central_contract :
     · simp [w, hv]
     · refine mul_le_mul_of_nonneg_left ((sq_le_sq₀ (norm_nonneg _) (hgap_nn m B)).mpr ?_) (hwnn v)
       by_cases he : Even m
-      · obtain ⟨_, _, h1, h3⟩ := (hs_ineq m hm).1 he; dsimp only [gap]; rw [if_pos he]
+      · obtain ⟨_, _, h1, h3⟩ := (hs_ineq m hm).1 he; dsimp only [gap]; rw [ite_eq_left he]
         exact hbd2 0 2 hne02 (fun u a b => by
           fin_cases u; exacts [absurd rfl a, h1, absurd rfl b, h3]) v hv
-      · obtain ⟨_, _, h0, h2⟩ := (hs_ineq m hm).2 he; dsimp only [gap]; rw [if_neg he]
+      · obtain ⟨_, _, h0, h2⟩ := (hs_ineq m hm).2 he; dsimp only [gap]; rw [ite_eq_right he]
         exact hbd2 1 3 hne13 (fun u a b => by
           fin_cases u; exacts [h0, absurd rfl a, h2, absurd rfl b]) v hv
   let m₁ := max m₀ 2
@@ -2318,12 +2326,12 @@ private theorem exists_a4_pre :
             refine a4Rel M (show (fR (a4AddR x y)).1 ≤ M by dsimp only [fR, a4AddR]; omega)
               (show (a4AddR (fR x) (fR y)).1 ≤ M by dsimp only [fR, a4AddR]; omega) ?_
             rw [pStepTo_addR]; dsimp only [fR]
-            cases rt <;> simp only [Bool.false_eq_true, if_false, if_true, map_mul, pStepTo_addR,
+            cases rt <;> simp only [Bool.false_eq_true, ite_false, ite_true, map_mul, pStepTo_addR,
               pStepTo_props.2.2.1, map_add, mul_add, add_mul]
           map_smul' := fun z a => Quotient.inductionOn a fun x =>
             congrArg (fun Y => Quotient.mk a4Setoid ⟨max m x.1, Y⟩) (by
               change (fR ⟨x.1, z • x.2⟩).2 = z • (fR x).2; dsimp only [fR]
-              cases rt <;> simp only [Bool.false_eq_true, if_false, if_true, map_smul,
+              cases rt <;> simp only [Bool.false_eq_true, ite_false, ite_true, map_smul,
                 smul_mul_assoc, mul_smul_comm]) }
       let K : ℝ := ∑ p : A4Path m, ∑ q : A4Path m, ‖A.1 p q‖
       have hbd : ∀ u, ‖f u‖ ≤ K * ‖u‖ := fun u => Quotient.inductionOn u fun x =>
@@ -2406,7 +2414,7 @@ private theorem exists_a4_gns :
                  fun a => by
                    have hcs : z • (UniformSpace.Completion.coe' a : H) =
                        UniformSpace.Completion.coe' (z • a) :=
-                     (UniformSpace.Completion.toComplL (𝕜 := ℂ) (E := L)).map_smul z a |>.symm
+                     (UniformSpace.Completion.toComplL (S := ℂ) (α := L)).map_smul z a |>.symm
                    change UniformSpace.Completion.extension fC (z • _) = z • _
                    rw [hcs, UniformSpace.Completion.extension_coe hu,
                      UniformSpace.Completion.extension_coe hu, map_smul]
@@ -2435,9 +2443,9 @@ private theorem exists_a4_gns :
           rw [← pStepTo_props.2.2.2.1 (show max n₁ (max m n₂) ≤ M by omega),
             ← pStepTo_props.2.2.2.1 (show max (max m n₁) n₂ ≤ M by omega)]
           cases rt
-          · simp only [Bool.false_eq_true, if_false, map_mul, map_star, star_mul,
+          · simp only [Bool.false_eq_true, ite_false, map_mul, map_star, star_mul,
               pStepTo_props.2.2.1, mul_assoc]
-          · simp only [if_true, map_mul, map_star, star_mul, pStepTo_props.2.2.1]
+          · simp only [ite_true, map_mul, map_star, star_mul, pStepTo_props.2.2.1]
             rw [← mul_assoc, pTr_props.2.2.1 M _ (star (pStepTo (show m ≤ M by omega) A)),
               mul_assoc])
           (isClosed_eq (continuous_const.inner (star (op m A rt)).continuous)
@@ -2474,7 +2482,7 @@ private theorem exists_a4_gns :
           one_apply_eq_self, hopF, map_smul, map_one, smul_mul_assoc, one_mul]
         have hcs : z • mkH (max m n) (pStepTo (Nat.le_max_right m n) B) =
             mkH (max m n) (z • pStepTo (Nat.le_max_right m n) B) :=
-          ((UniformSpace.Completion.toComplL (𝕜 := ℂ) (E := L)).map_smul z _).symm.trans
+          ((UniformSpace.Completion.toComplL (S := ℂ) (α := L)).map_smul z _).symm.trans
             (congrArg coeL (hq_smul _ z _))
         rw [← hmk_eq (Nat.le_max_right m n) B, hcs])
       map_star' := fun A => (hop_st m A false).symm }
@@ -2662,9 +2670,10 @@ private theorem exists_a4_system :
         rw [Finset.sum_eq_single p]
         · simp [map_smul, inner_smul_left]
         · intro q _ hq; by_cases h : p.1 (Fin.last m) = q.1 (Fin.last m)
-          · rw [dif_pos h, map_smul, smul_apply, inner_smul_left, hoff p q h, if_neg hq.symm,
+          · rw [dite_eq_left h, map_smul, smul_apply, inner_smul_left, hoff p q h,
+              ite_eq_right hq.symm,
               mul_zero]
-          · rw [dif_neg h, map_zero, zero_apply, inner_zero_left]
+          · rw [dite_eq_right h, map_zero, zero_apply, inner_zero_left]
         · intro h; exact absurd (Finset.mem_univ _) h
       simp_rw [h1]
       rw [← Finset.sum_fiberwise_of_maps_to (t := Finset.univ)
@@ -2701,19 +2710,19 @@ private theorem exists_a4_system :
         rw [e1, τ.map_mul_comm, e2]
       refine htrC (W.1 Ω) (fun p q hpq => ?_) (fun p q hpq => ?_)
       · by_cases h : p = q
-        · subst h; rw [if_pos rfl]
-        · rw [if_neg h, hev, pEu_props.1]
+        · subst h; rw [ite_eq_left rfl]
+        · rw [ite_eq_right h, hev, pEu_props.1]
           have e1 : pEu q q rfl * pEu q p hpq.symm = pEu q p hpq.symm := by
-            rw [pEu_props.2.1, dif_pos rfl]
+            rw [pEu_props.2.1, dite_eq_left rfl]
           have e2 : pEu q p hpq.symm * pEu q q rfl = 0 := by
-            rw [pEu_props.2.1, dif_neg h]
+            rw [pEu_props.2.1, dite_eq_right h]
           rw [← e1, hcyc, e2, show (⟨act m 0, hact_Q0 m 0⟩ : (Q 0).toStarSubalgebra) = 0 from
             Subtype.ext (map_zero _), zero_mul]; exact trace_map_zero τ
       · rw [hev, hev, pEu_props.1, pEu_props.1]
         have e1 : pEu p q hpq * pEu q p hpq.symm = pEu p p rfl := by
-          rw [pEu_props.2.1, dif_pos rfl]
+          rw [pEu_props.2.1, dite_eq_left rfl]
         have e2 : pEu q p hpq.symm * pEu p q hpq = pEu q q rfl := by
-          rw [pEu_props.2.1, dif_pos rfl]
+          rw [pEu_props.2.1, dite_eq_left rfl]
         rw [← e1, hcyc, e2]
     have hZc : ∀ A, act m A * act m Z = act m Z * act m A := fun A => by
       rw [← map_mul, ← map_mul]; congr 1; refine Subtype.ext (Matrix.ext fun p q => ?_)
@@ -2796,9 +2805,9 @@ private theorem exists_a4_system :
           ← clm_mul_apply]
         ring
       rw [he]; by_cases h : j = k
-      · subst h; rw [if_pos rfl, show jE (2 * j) * jE (2 * j) = jE (2 * j) by
+      · subst h; rw [ite_eq_left rfl, show jE (2 * j) * jE (2 * j) = jE (2 * j) by
           dsimp only [jE]; rw [← map_mul, (pE_props.1 _ _ _).2], htrE]; push_cast; ring
-      · rw [if_neg h]; rcases lt_or_gt_of_ne h with hlt | hgt
+      · rw [ite_eq_right h]; rcases lt_or_gt_of_ne h with hlt | hgt
         · rw [htr2 j k hlt, sub_self]
         · rw [show jE (2 * j) * jE (2 * k) = jE (2 * k) * jE (2 * j) by
               let M := 2 * j + 2
@@ -2816,7 +2825,7 @@ private theorem exists_a4_system :
               x.1 Ω) hta
         simpa only [inner_sum, inner_smul_right, inner_zero_right] using
           congrArg (inner ℂ ((f m).1 Ω)) hv
-      simp_rw [hinn, mul_ite, mul_zero, Finset.sum_ite_eq t m, if_pos hm] at h0
+      simp_rw [hinn, mul_ite, mul_zero, Finset.sum_ite_eq t m, ite_eq_left hm] at h0
       exact (mul_eq_zero.mp h0).resolve_right (Complex.ofReal_ne_zero.mpr (by nlinarith))
     exact fun _ =>
       let n := Module.finrank ℂ (Q 0).toStarSubalgebra + 1
@@ -2950,22 +2959,22 @@ private theorem tlRed_spec {A : Type} [Ring A] [Algebra ℂ A] (ci : ℂ) (E : �
         | inl u =>
           by_cases hr : r < K + 1
           · change E r * (c • tlEv E u) = (List.map _ (if r < K + 1 then _ else _)).sum
-            rw [if_pos hr]; simp [tlTermEv, tlEv]
+            rw [ite_eq_left hr]; simp [tlTermEv, tlEv]
           · have hre : r = K + 1 := by omega
             subst hre
             change E (K + 1) * (c • tlEv E u) = (List.map _ (if K + 1 < K + 1 then _ else _)).sum
-            rw [if_neg hr]; simp [tlTermEv, tlEv]
+            rw [ite_eq_right hr]; simp [tlTermEv, tlEv]
         | inr uv =>
           rcases uv with ⟨u, v⟩
           by_cases hr : r < K + 1
           · change E r * (c • (tlEv E u * E (K + 1) * tlEv E v)) =
               (List.map _ (if r < K + 1 then _ else _)).sum
-            rw [if_pos hr]; simp [tlTermEv, tlEv, mul_assoc]
+            rw [ite_eq_left hr]; simp [tlTermEv, tlEv, mul_assoc]
           · have hre : r = K + 1 := by omega
             subst hre
             change E (K + 1) * (c • (tlEv E u * E (K + 1) * tlEv E v)) =
               (List.map _ (if K + 1 < K + 1 then _ else _)).sum
-            rw [if_neg hr, List.map_map]
+            rw [ite_eq_right hr, List.map_map]
             obtain ⟨hu_lt, hu_eq⟩ := ihK' u fun s hs => Nat.le_of_lt_succ (htx.1 s hs)
             have hrm : ∀ {α : Type} (L : List α) (f : α → A) (b : A),
                 (L.map f).sum * b = (L.map fun z => f z * b).sum := fun L f b => by
@@ -3178,21 +3187,19 @@ private theorem a4_index_lt_four_irr {H K : Type}
           · dsimp; rw [sub_mul, one_mul, hfid, sub_self]
           · exact absurd rfl hij) ⟨hxM, hxN⟩ (one_mul x) (mul_one x)
 
-private theorem a4_bratteli_depth_three {H : Type}
+private theorem jonesTower_irr_level0 {H : Type}
     [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-    {N M : VonNeumannAlgebra H} (hirr : IsIrreducibleSubfactor N M)
-    (T0 : JonesTower N M (a4Phi ^ 2)) :
-    (3 + Real.sqrt 5) / 2 ∈ IrreducibleDepthIndexSet 3 := by
-  obtain ⟨hphi1, _, hphi, hphi_sq, hphi_val, _, _⟩ := a4Phi_props
-  have hphi2_pos : 0 < a4Phi ^ 2 := sq_pos_of_pos hphi
-  have hphi_ne : a4Phi ≠ 0 := hphi.ne'
-  obtain ⟨_, hz0, hzbd, _, t, Λ, ht0, hΛ0irr, htpos, htΛ, hcol, hrefl⟩ :=
-    tower_bratteli_package hirr.1.1 hirr.2.1.1 hirr.2.2.1 T0
+    {N M : VonNeumannAlgebra H} {idx : ℝ} (hirr : IsIrreducibleSubfactor N M)
+    (T0 : JonesTower N M idx) (h1 : 1 ≤ T0.centerDim 1) :
+    (letI := T0.instNormed 0; letI := T0.instInner 0; letI := T0.instComplete 0
+      ∀ y ∈ T0.higherRelativeCommutant 0, ∃ c : ℂ, y = c • (1 : T0.space 0 →L[ℂ] _)) ∧
+    T0.centerDim 1 = 1 := by
   let _ := T0.instNormed 0; let _ := T0.instInner 0; let _ := T0.instComplete 0
   have hirrT0 : ∀ y ∈ T0.higherRelativeCommutant 0, ∃ c : ℂ, y = c • (1 : T0.space 0 →L[ℂ] _) :=
     fun y hy => by
       let x := T0.baseIso.symm ⟨y, hy.1⟩
-      have hx : (T0.baseIso x).1 = y := congrArg Subtype.val (T0.baseIso.apply_symm_apply ⟨y, hy.1⟩)
+      have hx : (T0.baseIso x).1 = y :=
+        congrArg Subtype.val (T0.baseIso.apply_symm_apply ⟨y, hy.1⟩)
       have hxc : x.1 ∈ N.commutant := VonNeumannAlgebra.mem_commutant_iff.mpr fun u hu => by
         have hc := (VonNeumannAlgebra.mem_commutant_iff.mp hy.2) _
           ((T0.baseIso_mem_iff ⟨u, hirr.2.2.1 hu⟩).mp hu)
@@ -3206,25 +3213,37 @@ private theorem a4_bratteli_depth_three {H : Type}
           hm2.symm))))
       obtain ⟨c, hc⟩ := hirr.2.2.2 x.1 x.2 hxc
       exact ⟨c, by rw [← hx, show x = c • 1 from Subtype.ext hc, map_smul, map_one]; rfl⟩
-  have hTz1 : T0.centerDim 1 = 1 := by
-    let C := Subalgebra.center ℂ (T0.higherRelativeCommutant 0).toSubalgebra
-    have : Nontrivial (T0.space 0) := by
-      obtain ⟨u, v, huv⟩ := hirr.2.1.1.1
-      by_contra hnt; rw [not_nontrivial_iff_subsingleton] at hnt
-      have h10 : (1 : (T0.alg 0).toStarSubalgebra) = 0 :=
-        Subtype.ext (ContinuousLinearMap.ext fun _ => Subsingleton.elim _ _)
-      have hm := congrArg (fun a : M.toStarSubalgebra => a.1 u - a.1 v)
-        (T0.baseIso.injective ((map_one T0.baseIso).trans (h10.trans (map_zero T0.baseIso).symm)))
-      exact huv (sub_eq_zero.mp (by simpa using hm))
-    let fC : ℂ →ₗ[ℂ] C :=
-      { toFun := fun z => z • 1
-        map_add' := fun a b => add_smul a b 1
-        map_smul' := fun a b => smul_assoc a b 1 }
-    have hsurj : Function.Surjective fC := fun w => by
-      obtain ⟨c, hc⟩ := hirrT0 w.1.1 w.1.2; exact ⟨c, Subtype.ext (Subtype.ext hc.symm)⟩
-    have : FiniteDimensional ℂ C := Module.Finite.of_surjective fC hsurj
-    exact le_antisymm ((LinearMap.finrank_le_finrank_of_surjective hsurj).trans_eq
-      (Module.finrank_self ℂ)) (hzbd 1).1
+  refine ⟨hirrT0, ?_⟩
+  let C := Subalgebra.center ℂ (T0.higherRelativeCommutant 0).toSubalgebra
+  have : Nontrivial (T0.space 0) := by
+    obtain ⟨u, v, huv⟩ := hirr.2.1.1.1
+    by_contra hnt; rw [not_nontrivial_iff_subsingleton] at hnt
+    have h10 : (1 : (T0.alg 0).toStarSubalgebra) = 0 :=
+      Subtype.ext (ContinuousLinearMap.ext fun _ => Subsingleton.elim _ _)
+    have hm := congrArg (fun a : M.toStarSubalgebra => a.1 u - a.1 v)
+      (T0.baseIso.injective ((map_one T0.baseIso).trans (h10.trans (map_zero T0.baseIso).symm)))
+    exact huv (sub_eq_zero.mp (by simpa using hm))
+  let fC : ℂ →ₗ[ℂ] C :=
+    { toFun := fun z => z • 1
+      map_add' := fun a b => add_smul a b 1
+      map_smul' := fun a b => smul_assoc a b 1 }
+  have hsurj : Function.Surjective fC := fun w => by
+    obtain ⟨c, hc⟩ := hirrT0 w.1.1 w.1.2; exact ⟨c, Subtype.ext (Subtype.ext hc.symm)⟩
+  have : FiniteDimensional ℂ C := Module.Finite.of_surjective fC hsurj
+  exact le_antisymm ((LinearMap.finrank_le_finrank_of_surjective hsurj).trans_eq
+    (Module.finrank_self ℂ)) h1
+
+private theorem a4_bratteli_depth_three {H : Type}
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+    {N M : VonNeumannAlgebra H} (hirr : IsIrreducibleSubfactor N M)
+    (T0 : JonesTower N M (a4Phi ^ 2)) :
+    (3 + Real.sqrt 5) / 2 ∈ IrreducibleDepthIndexSet 3 := by
+  obtain ⟨hphi1, _, hphi, hphi_sq, hphi_val, _, _⟩ := a4Phi_props
+  have hphi2_pos : 0 < a4Phi ^ 2 := sq_pos_of_pos hphi
+  have hphi_ne : a4Phi ≠ 0 := hphi.ne'
+  obtain ⟨_, hz0, hzbd, _, t, Λ, ht0, hΛ0irr, htpos, htΛ, hcol, hrefl⟩ :=
+    tower_bratteli_package hirr.1.1 hirr.2.1.1 hirr.2.2.1 T0
+  obtain ⟨hirrT0, hTz1⟩ := jonesTower_irr_level0 hirr T0 (hzbd 1).1
   let z0 : Fin (T0.centerDim 0) := ⟨0, by omega⟩
   let z1 : Fin (T0.centerDim 1) := ⟨0, by omega⟩
   have hsub1 : Subsingleton (Fin (T0.centerDim 1)) := Fin.subsingleton_iff_le_one.mpr (by omega)
@@ -3274,11 +3293,11 @@ private theorem a4_bratteli_depth_three {H : Type}
     have hm : 1 * lam = lam⁻¹ * lam := congrArg (· * lam) he
     rw [one_mul, inv_mul_cancel₀ hphi2_pos.ne'] at hm; linarith [hlam.1]
   have hΛ1_eq : ∀ u, Λ 1 z1 u = 1 := fun u => by
-    by_contra hne; have : 2 ≤ Λ 1 z1 u := by have := hu0_1 u; omega
-    have h4 : 4 ≤ ∑ u', Λ 1 z1 u' * Λ 1 z1 u' := le_trans (by nlinarith)
+    by_contra hne; have h2 : 2 ≤ Λ 1 z1 u := by have := hu0_1 u; omega
+    have h4 : 4 ≤ ∑ u', Λ 1 z1 u' * Λ 1 z1 u' := le_trans (Nat.mul_le_mul h2 h2)
       (Finset.single_le_sum (f := fun u' => Λ 1 z1 u' * Λ 1 z1 u')
         (fun _ _ => Nat.zero_le _) (Finset.mem_univ u))
-    linarith [hsum2]
+    exact absurd (h4.trans hsum2) (by decide)
   obtain ⟨u1, hu10⟩ : ∃ u1 : Fin (T0.centerDim 2), u1 ≠ u0 :=
     ⟨if u0.1 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩, by
       split_ifs <;> intro he <;> have := congrArg Fin.val he <;> dsimp at this <;> omega⟩
@@ -3344,7 +3363,10 @@ private theorem a4_bratteli_depth_three {H : Type}
   obtain ⟨w1, hw1eq⟩ := Finset.card_eq_one.mp her3_card
   have hw10 : w1 ≠ w0 := Finset.ne_of_mem_erase (hw1eq ▸ Finset.mem_singleton_self w1)
   have hΛ2_11 : Λ 2 u1 w1 = 1 := by
-    rw [hw1eq, Finset.sum_singleton] at hsum3; nlinarith [hΛ2_u1_pos w1 hw10]
+    rw [hw1eq, Finset.sum_singleton] at hsum3
+    have h1 := hΛ2_u1_pos w1 hw10
+    have h2 : Λ 2 u1 w1 ≤ Λ 2 u1 w1 * Λ 2 u1 w1 := Nat.le_mul_self _
+    omega
   have hw1t : t 3 w1 = (a4Phi ^ 3)⁻¹ := by
     rw [hw1eq, Finset.sum_singleton, hΛ2_11, Nat.cast_one, one_mul] at hrem3; exact hrem3
   let x0 : Fin (T0.centerDim 4) := ν2 u0; let x1 : Fin (T0.centerDim 4) := ν2 u1

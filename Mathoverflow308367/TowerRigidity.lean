@@ -2181,6 +2181,134 @@ private theorem relComm_stepIso {H K : Type}
     (fun x => ⟨fun hx => ⟨(Φ x).2, (hiff x).mp hx.2⟩, fun hx => ⟨x.2, (hiff x).mpr hx.2⟩⟩),
     fun _ => rfl⟩
 
+private theorem tower_bratteli_refl_zero {H₀ H₁ : Type}
+    [NormedAddCommGroup H₀] [InnerProductSpace ℂ H₀] [CompleteSpace H₀]
+    [NormedAddCommGroup H₁] [InnerProductSpace ℂ H₁] [CompleteSpace H₁]
+    {B₀ S₀ A₀ : VonNeumannAlgebra H₀} {B₁ Pprev S₁ A₁ : VonNeumannAlgebra H₁}
+    (hB₀S : B₀ ≤ S₀) (hB₀eq : B₀ = S₀) (hS₀A : S₀ ≤ A₀)
+    (hB₁P : B₁ ≤ Pprev) (hPprev : Pprev ≤ S₁) (hS₁A : S₁ ≤ A₁)
+    (τ₁ : NormalFaithfulTracialState A₁)
+    {idx : ℝ} (hidx : 0 < idx)
+    (e : H₁ →L[ℂ] H₁) (heA₁ : e ∈ A₁) (hesa : IsSelfAdjoint e) (heid : e * e = e)
+    (hgen : A₁ = vonNeumannGenerate ((S₁ : Set (H₁ →L[ℂ] H₁)) ∪ {e}))
+    (hmarkov : ∀ (x : H₁ →L[ℂ] H₁) (hx : x ∈ S₁),
+      τ₁.toFun ⟨x * e, A₁.mul_mem (hS₁A hx) heA₁⟩ = ((idx⁻¹ : ℝ) : ℂ) * τ₁.toFun ⟨x, hS₁A hx⟩)
+    (hcomm : ∀ y ∈ Pprev, e * y = y * e)
+    (hcomp : ∀ x ∈ S₁, ∃ y ∈ Pprev, e * x * e = y * e)
+    (Φ₀ : A₀.toStarSubalgebra ≃⋆ₐ[ℂ] S₁.toStarSubalgebra)
+    (hPiff : ∀ x : A₀.toStarSubalgebra, x.1 ∈ S₀ ↔ (Φ₀ x).1 ∈ Pprev)
+    (D00 : FinDecomp (vnaInter B₀ B₀.commutant))
+    (D₀ : FinDecomp (vnaInter A₀ B₀.commutant))
+    (D₁ : FinDecomp (vnaInter A₁ B₁.commutant))
+    (hD00q : ∀ s, D00.q s = 1)
+    (Ψ₀ : (vnaInter A₀ B₀.commutant).toStarSubalgebra ≃⋆ₐ[ℂ]
+      (vnaInter S₁ B₁.commutant).toStarSubalgebra)
+    (hΨ₀ : ∀ x : (vnaInter A₀ B₀.commutant).toStarSubalgebra, (Ψ₀ x).1 = (Φ₀ ⟨x.1, x.2.1⟩).1)
+    {z00 z0 z1 : ℕ} (hz00 : D00.z = z00) (hz0 : D₀.z = z0) (hz1 : D₁.z = z1)
+    {t0 : Fin z00 → ℝ} {t2 : Fin z1 → ℝ}
+    {L0 : Matrix (Fin z00) (Fin z0) ℕ} {L1 : Matrix (Fin z0) (Fin z1) ℕ}
+    (ht0 : ∀ s, t0 s = 1)
+    (ht2 : ∀ w, t2 w = D₁.t (restrictTrace (fun _ hx => hx.1) τ₁) (w.cast hz1.symm))
+    (hL0 : ∀ s u, L0 s u = inclMat (vnaInter A₀ B₀.commutant)
+      D00 D₀ (s.cast hz00.symm) (u.cast hz0.symm))
+    (hL1 : ∀ u w, L1 u w = inclMat (vnaInter A₁ B₁.commutant)
+      (mapFinDecomp D₀ Ψ₀) D₁ (u.cast hz0.symm) (w.cast hz1.symm)) :
+    ∃ ν : Fin z00 → Fin z1, Function.Injective ν ∧
+      (∀ s, t2 (ν s) = idx⁻¹ * t0 s) ∧ (∀ s u, L1 u (ν s) = L0 s u) := by
+  let Φ00 := restrictStarAlgEquiv
+    (P := vnaInter A₀ B₀.commutant) (Q := vnaInter S₁ B₁.commutant)
+    (P₀ := vnaInter B₀ B₀.commutant) (Q₀ := vnaInter Pprev B₁.commutant)
+    (fun _ hx => ⟨hS₀A (hB₀S hx.1), hx.2⟩) (fun _ hx => ⟨hPprev hx.1, hx.2⟩) Ψ₀
+    fun x => ⟨fun hx => ⟨Set.mem_of_eq_of_mem (hΨ₀ x)
+        ((hPiff ⟨x.1, x.2.1⟩).mp (hB₀S hx.1)), (Ψ₀ x).2.2⟩,
+      fun hx => ⟨(SetLike.ext_iff.mp hB₀eq x.1).mpr ((hPiff ⟨x.1, x.2.1⟩).mpr
+        (Set.mem_of_eq_of_mem (hΨ₀ x).symm hx.1)), x.2.2⟩⟩
+  exact bratteli_refl_cast (B := B₁) (Pprev := Pprev) (P₀ := S₁) (P₁ := A₁)
+    hB₁P hPprev hS₁A τ₁ hidx e heA₁ hesa heid hgen
+    hmarkov hcomm hcomp (mapFinDecomp D00 Φ00) (mapFinDecomp D₀ Ψ₀) D₁
+    hz00 hz0 hz1 (tm := t0) (t1 := t2) (Lprev := L0) (Lnext := L1)
+    (fun s => (finDecomp_t_eq_one (mapFinDecomp D00 Φ00) _ (s.cast hz00.symm)
+      ((hΨ₀ ⟨D00.q _, hS₀A (hB₀S (D00.hqA _).1), (D00.hqA _).2⟩).trans
+        (starAlgEquiv_apply_eq_one Φ₀ _ (hD00q _)))).trans (ht0 s).symm)
+    ht2
+    (fun s u => (congrFun (congrFun (inclMat_map
+      (A := vnaInter B₀ B₀.commutant) (B := vnaInter A₀ B₀.commutant)
+      (A' := vnaInter Pprev B₁.commutant) (B' := vnaInter S₁ B₁.commutant)
+      D00 D₀ Φ00 Ψ₀
+      (fun _ hx => ⟨hS₀A (hB₀S hx.1), hx.2⟩) (fun _ => rfl)) _) _).trans
+      (hL0 s u).symm)
+    hL1
+
+private theorem tower_bratteli_refl_succ {H₀ H₁ H₂ : Type}
+    [NormedAddCommGroup H₀] [InnerProductSpace ℂ H₀] [CompleteSpace H₀]
+    [NormedAddCommGroup H₁] [InnerProductSpace ℂ H₁] [CompleteSpace H₁]
+    [NormedAddCommGroup H₂] [InnerProductSpace ℂ H₂] [CompleteSpace H₂]
+    {B₀ A₀ : VonNeumannAlgebra H₀} {B₁ S₁ A₁ : VonNeumannAlgebra H₁}
+    {B₂ Pprev S₂ A₂ : VonNeumannAlgebra H₂}
+    (hS₁ : S₁ ≤ A₁) (hB₂P : B₂ ≤ Pprev) (hPprev : Pprev ≤ S₂) (hS₂ : S₂ ≤ A₂)
+    (τ₀ : NormalFaithfulTracialState A₀) (τ₁ : NormalFaithfulTracialState A₁)
+    (τ₂ : NormalFaithfulTracialState A₂)
+    {idx : ℝ} (hidx : 0 < idx)
+    (e : H₂ →L[ℂ] H₂) (heA₂ : e ∈ A₂) (hesa : IsSelfAdjoint e) (heid : e * e = e)
+    (hgen : A₂ = vonNeumannGenerate ((S₂ : Set (H₂ →L[ℂ] H₂)) ∪ {e}))
+    (hmarkov : ∀ (x : H₂ →L[ℂ] H₂) (hx : x ∈ S₂),
+      τ₂.toFun ⟨x * e, A₂.mul_mem (hS₂ hx) heA₂⟩ = ((idx⁻¹ : ℝ) : ℂ) * τ₂.toFun ⟨x, hS₂ hx⟩)
+    (hcomm : ∀ y ∈ Pprev, e * y = y * e)
+    (hcomp : ∀ x ∈ S₂, ∃ y ∈ Pprev, e * x * e = y * e)
+    (Φ₀ : A₀.toStarSubalgebra ≃⋆ₐ[ℂ] S₁.toStarSubalgebra)
+    (Φ₁ : A₁.toStarSubalgebra ≃⋆ₐ[ℂ] S₂.toStarSubalgebra)
+    (hPiff : ∀ x : A₁.toStarSubalgebra, x.1 ∈ S₁ ↔ (Φ₁ x).1 ∈ Pprev)
+    (htr₀ : ∀ x : A₀.toStarSubalgebra, τ₀.toFun x = τ₁.toFun ⟨(Φ₀ x).1, hS₁ (Φ₀ x).2⟩)
+    {hS₂' : S₂ ≤ A₂}
+    (htr₁ : ∀ x : A₁.toStarSubalgebra, τ₁.toFun x = τ₂.toFun ⟨(Φ₁ x).1, hS₂' (Φ₁ x).2⟩)
+    (D₀ : FinDecomp (vnaInter A₀ B₀.commutant))
+    (D₁ : FinDecomp (vnaInter A₁ B₁.commutant))
+    (D₂ : FinDecomp (vnaInter A₂ B₂.commutant))
+    (Ψ₀ : (vnaInter A₀ B₀.commutant).toStarSubalgebra ≃⋆ₐ[ℂ]
+      (vnaInter S₁ B₁.commutant).toStarSubalgebra)
+    (Ψ₁ : (vnaInter A₁ B₁.commutant).toStarSubalgebra ≃⋆ₐ[ℂ]
+      (vnaInter S₂ B₂.commutant).toStarSubalgebra)
+    (hΨ₀ : ∀ x : (vnaInter A₀ B₀.commutant).toStarSubalgebra, (Ψ₀ x).1 = (Φ₀ ⟨x.1, x.2.1⟩).1)
+    (hΨ₁ : ∀ x : (vnaInter A₁ B₁.commutant).toStarSubalgebra, (Ψ₁ x).1 = (Φ₁ ⟨x.1, x.2.1⟩).1)
+    {z0 z1 z2 : ℕ} (hz0 : D₀.z = z0) (hz1 : D₁.z = z1) (hz2 : D₂.z = z2)
+    {t0 : Fin z0 → ℝ} {t2 : Fin z2 → ℝ}
+    {L01 : Matrix (Fin z0) (Fin z1) ℕ} {L12 : Matrix (Fin z1) (Fin z2) ℕ}
+    (ht0 : ∀ s, t0 s = D₀.t (restrictTrace (fun _ hx => hx.1) τ₀) (s.cast hz0.symm))
+    (ht2 : ∀ w, t2 w = D₂.t (restrictTrace (fun _ hx => hx.1) τ₂) (w.cast hz2.symm))
+    (hL01 : ∀ s u, L01 s u = inclMat (vnaInter A₁ B₁.commutant)
+      (mapFinDecomp D₀ Ψ₀) D₁ (s.cast hz0.symm) (u.cast hz1.symm))
+    (hL12 : ∀ u w, L12 u w = inclMat (vnaInter A₂ B₂.commutant)
+      (mapFinDecomp D₁ Ψ₁) D₂ (u.cast hz1.symm) (w.cast hz2.symm)) :
+    ∃ ν : Fin z0 → Fin z2, Function.Injective ν ∧
+      (∀ s, t2 (ν s) = idx⁻¹ * t0 s) ∧ (∀ s u, L12 u (ν s) = L01 s u) := by
+  let Φm := restrictStarAlgEquiv
+    (P := vnaInter A₁ B₁.commutant) (Q := vnaInter S₂ B₂.commutant)
+    (P₀ := vnaInter S₁ B₁.commutant) (Q₀ := vnaInter Pprev B₂.commutant)
+    (fun _ hx => ⟨hS₁ hx.1, hx.2⟩) (fun _ hx => ⟨hPprev hx.1, hx.2⟩) Ψ₁
+    fun x => ⟨fun hx => ⟨Set.mem_of_eq_of_mem (hΨ₁ x) ((hPiff ⟨x.1, x.2.1⟩).mp hx.1), (Ψ₁ x).2.2⟩,
+      fun hx => ⟨(hPiff ⟨x.1, x.2.1⟩).mpr (Set.mem_of_eq_of_mem (hΨ₁ x).symm hx.1), x.2.2⟩⟩
+  have hΦm : ∀ x : (vnaInter S₁ B₁.commutant).toStarSubalgebra,
+      (Φm x).1 = (Φ₁ ⟨x.1, hS₁ x.2.1⟩).1 := fun x => hΨ₁ ⟨x.1, hS₁ x.2.1, x.2.2⟩
+  have hincm := inclMat_map
+    (A := vnaInter S₁ B₁.commutant) (B := vnaInter A₁ B₁.commutant)
+    (A' := vnaInter Pprev B₂.commutant) (B' := vnaInter S₂ B₂.commutant)
+    (mapFinDecomp D₀ Ψ₀) D₁ Φm Ψ₁ (fun _ hx => ⟨hS₁ hx.1, hx.2⟩) (fun _ => rfl)
+  exact bratteli_refl_cast (B := B₂) (Pprev := Pprev) (P₀ := S₂) (P₁ := A₂)
+    hB₂P hPprev hS₂ τ₂ hidx e heA₂ hesa heid hgen hmarkov hcomm hcomp
+    (mapFinDecomp (mapFinDecomp D₀ Ψ₀) Φm) (mapFinDecomp D₁ Ψ₁) D₂
+    hz0 hz1 hz2 (tm := t0) (t1 := t2) (Lprev := L01) (Lnext := L12)
+    (fun s => (@mapFinDecomp_two_t H₀ H₁ H₂ _ _ _ _ _ _ _ _ _
+      (vnaInter A₀ B₀.commutant) A₀
+      (vnaInter S₁ B₁.commutant) S₁ A₁
+      (vnaInter Pprev B₂.commutant) S₂ A₂
+      (fun _ hx => hx.1) (fun _ hx => hS₁ hx.1) hS₁
+      (fun _ hx => hS₂ (hPprev hx.1)) hS₂ τ₀ τ₁ τ₂ Φ₀ Φ₁ htr₀ hS₂' htr₁
+      D₀ Ψ₀ Φm hΨ₀ hΦm (s.cast hz0.symm)).trans (ht0 s).symm)
+    ht2
+    (fun s u => (congrFun (congrFun hincm (s.cast hz0.symm)) (u.cast hz1.symm)).trans
+      (hL01 s u).symm)
+    hL12
+
 theorem tower_bratteli_package {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     [CompleteSpace H] {N M : VonNeumannAlgebra H} {idx : ℝ}
     (hN : IsFactor N) (hM : IsFactor M) (hNM : N ≤ M) (T : JonesTower N M idx) :
@@ -2420,82 +2548,39 @@ theorem tower_bratteli_package {H : Type} [NormedAddCommGroup H] [InnerProductSp
     have hB0eq : B0 = T.subAlg 0 := SetLike.coe_injective
       ((Classical.choose_spec (Classical.choose_spec (Classical.choose_spec
         (Classical.choose_spec (hlvl 0).2.2.2)))).1)
-    let Φ00 := restrictStarAlgEquiv
-      (P := vnaInter (T.alg 0) B0.commutant) (Q := vnaInter (T.subAlg 1) B1.commutant)
-      (P₀ := vnaInter B0 B0.commutant) (Q₀ := vnaInter Pprev B1.commutant)
-      (fun _ hx => ⟨(hlvl 0).2.2.1 (hB0sub hx.1), hx.2⟩) (fun _ hx => ⟨hPprev hx.1, hx.2⟩) (Ψk 0)
-      fun x => ⟨fun hx => ⟨Set.mem_of_eq_of_mem (hΨk 0 x)
-          ((hPiff ⟨x.1, x.2.1⟩).mp (hB0sub hx.1)), (Ψk 0 x).2.2⟩,
-        fun hx => ⟨(SetLike.ext_iff.mp hB0eq x.1).mpr ((hPiff ⟨x.1, x.2.1⟩).mpr
-          (Set.mem_of_eq_of_mem (hΨk 0 x).symm hx.1)), x.2.2⟩⟩
-    exact bratteli_refl_cast (B := B1) (Pprev := Pprev) (P₀ := T.subAlg 1) (P₁ := T.alg 1)
-      hB1P hPprev hsub1 (τAk 1) hidx e heM₁ hesa heid hgen
-      hmarkov hcomm hcomp (mapFinDecomp D00 Φ00) (mapFinDecomp (Dk 0) (Ψk 0)) (Dk 1)
-      hD00z (hDkz 0) (hDkz 1)
-      (fun s => (finDecomp_t_eq_one (mapFinDecomp D00 Φ00) _ (s.cast hD00z.symm)
-        ((hΨk 0 ⟨D00.q _, (hlvl 0).2.2.1 (hB0sub (D00.hqA _).1), (D00.hqA _).2⟩).trans
-          (starAlgEquiv_apply_eq_one (T.stepIso 0) _ (hD00q _)))).trans (ht0_def s).symm)
-      (hts_def 1)
-      (fun s u => (congrFun (congrFun (inclMat_map
-        (A := vnaInter B0 B0.commutant) (B := vnaInter (T.alg 0) B0.commutant)
-        (A' := vnaInter Pprev B1.commutant) (B' := vnaInter (T.subAlg 1) B1.commutant)
-        D00 (Dk 0) Φ00 (Ψk 0)
-        (fun _ hx => ⟨(hlvl 0).2.2.1 (hB0sub hx.1), hx.2⟩) (fun _ => rfl)) _) _).trans
-        (hΛ0_def s u).symm)
-      (hΛs_def 0)
+    exact @tower_bratteli_refl_zero
+      (T.space 0) (T.space 1)
+      (T.instNormed 0) (T.instInner 0) (T.instComplete 0)
+      (T.instNormed 1) (T.instInner 1) (T.instComplete 1)
+      B0 (T.subAlg 0) (T.alg 0)
+      B1 Pprev (T.subAlg 1) (T.alg 1)
+      hB0sub hB0eq (hlvl 0).2.2.1 hB1P hPprev hsub1
+      (τAk 1) idx hidx e heM₁ hesa heid hgen hmarkov hcomm hcomp
+      (T.stepIso 0) hPiff D00 (Dk 0) (Dk 1) hD00q
+      (Ψk 0) (hΨk 0) (T.centerDim 0) (T.centerDim 1) (T.centerDim 2)
+      hD00z (hDkz 0) (hDkz 1) (t 0) (t 2) (Λ 0) (Λ 1)
+      ht0_def (hts_def 1) hΛ0_def (hΛs_def 0)
   | succ m =>
     let _ := T.instNormed m; let _ := T.instInner m; let _ := T.instComplete m
     let Bm1 := Classical.choose (hlvl (m + 1)).2.2.2
-    let Φm := restrictStarAlgEquiv
-      (P := vnaInter (T.alg (m + 1)) Bm1.commutant) (Q := vnaInter (T.subAlg (m + 2)) B1.commutant)
-      (P₀ := vnaInter (T.subAlg (m + 1)) Bm1.commutant) (Q₀ := vnaInter Pprev B1.commutant)
-      (fun _ hx => ⟨(hlvl (m + 1)).2.2.1 hx.1, hx.2⟩) (fun _ hx => ⟨hPprev hx.1, hx.2⟩) (Ψk (m + 1))
-      fun x => ⟨fun hx => ⟨Set.mem_of_eq_of_mem (hΨk (m + 1) x)
-          ((hPiff ⟨x.1, x.2.1⟩).mp hx.1), (Ψk (m + 1) x).2.2⟩,
-        fun hx => ⟨(hPiff ⟨x.1, x.2.1⟩).mpr
-          (Set.mem_of_eq_of_mem (hΨk (m + 1) x).symm hx.1), x.2.2⟩⟩
-    have hΦm : ∀ x : (vnaInter (T.subAlg (m + 1)) Bm1.commutant).toStarSubalgebra,
-        (Φm x).1 = (T.stepIso (m + 1) ⟨x.1, (hlvl (m + 1)).2.2.1 x.2.1⟩).1 :=
-      fun x => hΨk (m + 1) ⟨x.1, (hlvl (m + 1)).2.2.1 x.2.1, x.2.2⟩
-    have hincm := @inclMat_map (T.space (m + 1)) (T.space (m + 2))
+    exact @tower_bratteli_refl_succ
+      (T.space m) (T.space (m + 1)) (T.space (m + 2))
+      (T.instNormed m) (T.instInner m) (T.instComplete m)
       (T.instNormed (m + 1)) (T.instInner (m + 1)) (T.instComplete (m + 1))
       (T.instNormed (m + 2)) (T.instInner (m + 2)) (T.instComplete (m + 2))
-      (vnaInter (T.subAlg (m + 1)) Bm1.commutant) (vnaInter (T.alg (m + 1)) Bm1.commutant)
-      (vnaInter Pprev B1.commutant) (vnaInter (T.subAlg (m + 2)) B1.commutant)
-      (mapFinDecomp (Dk m) (Ψk m)) (Dk (m + 1)) Φm (Ψk (m + 1))
-      (fun _ hx => ⟨(hlvl (m + 1)).2.2.1 hx.1, hx.2⟩) (fun _ => rfl)
-    exact bratteli_refl_cast (B := B1) (Pprev := Pprev) (P₀ := T.subAlg (m + 2)) (P₁ := T.alg (m +
-      2))
-      hB1P hPprev hsub1 (τAk (m + 2)) hidx e heM₁ hesa heid hgen
-      hmarkov hcomm hcomp (mapFinDecomp (mapFinDecomp (Dk m) (Ψk m)) Φm)
-      (mapFinDecomp (Dk (m + 1)) (Ψk (m + 1))) (Dk (m + 2))
+      (Classical.choose (hlvl m).2.2.2) (T.alg m)
+      Bm1 (T.subAlg (m + 1)) (T.alg (m + 1))
+      B1 Pprev (T.subAlg (m + 2)) (T.alg (m + 2))
+      (hlvl (m + 1)).2.2.1 hB1P hPprev hsub1
+      (τAk m) (τAk (m + 1)) (τAk (m + 2))
+      idx hidx e heM₁ hesa heid hgen hmarkov hcomm hcomp
+      (T.stepIso m) (T.stepIso (m + 1)) hPiff (hstep_tr m) (hlvl (m + 2)).2.2.1 (hstep_tr (m + 1))
+      (Dk m) (Dk (m + 1)) (Dk (m + 2))
+      (Ψk m) (Ψk (m + 1)) (hΨk m) (hΨk (m + 1))
+      (T.centerDim (m + 1)) (T.centerDim (m + 2)) (T.centerDim (m + 3))
       (hDkz m) (hDkz (m + 1)) (hDkz (m + 2))
-      (tm := t (m + 1)) (t1 := t (m + 3)) (Lprev := Λ (m + 1)) (Lnext := Λ (m + 2))
-      (fun s => (@mapFinDecomp_two_t
-        (T.space m) (T.space (m + 1)) (T.space (m + 2))
-        (T.instNormed m) (T.instInner m) (T.instComplete m)
-        (T.instNormed (m + 1)) (T.instInner (m + 1)) (T.instComplete (m + 1))
-        (T.instNormed (m + 2)) (T.instInner (m + 2)) (T.instComplete (m + 2))
-        (vnaInter (T.alg m) (Classical.choose (hlvl m).2.2.2).commutant) (T.alg m)
-        (vnaInter (T.subAlg (m + 1)) Bm1.commutant) (T.subAlg (m + 1)) (T.alg (m + 1))
-        (vnaInter Pprev B1.commutant) (T.subAlg (m + 2)) (T.alg (m + 2))
-        (fun _ hx => hx.1) (fun _ hx => (hlvl (m + 1)).2.2.1 hx.1) (hlvl (m + 1)).2.2.1
-        (fun _ hx => hsub1 (hPprev hx.1)) hsub1 (τAk m) (τAk (m + 1)) (τAk (m + 2))
-        (T.stepIso m) (T.stepIso (m + 1)) (hstep_tr m) (hlvl (m + 2)).2.2.1 (hstep_tr (m + 1))
-        (Dk m) (Ψk m) Φm (hΨk m) hΦm
-        (s.cast (hDkz m).symm)).trans (hts_def m s).symm)
-      (hts_def (m + 2))
-      (fun s u => by
-        let s' : Fin (Dk m).z := s.cast (hDkz m).symm
-        let u' : Fin (Dk (m + 1)).z := u.cast (hDkz (m + 1)).symm
-        have h : inclMat (vnaInter (T.subAlg (m + 2)) B1.commutant)
-            (mapFinDecomp (mapFinDecomp (Dk m) (Ψk m)) Φm)
-            (mapFinDecomp (Dk (m + 1)) (Ψk (m + 1))) s' u' =
-          inclMat (vnaInter (T.alg (m + 1)) Bm1.commutant)
-            (mapFinDecomp (Dk m) (Ψk m)) (Dk (m + 1)) s' u' :=
-          congrFun (congrFun hincm s') u'
-        exact h.trans (hΛs_def m s u).symm)
-      (hΛs_def (m + 1))
+      (t (m + 1)) (t (m + 3)) (Λ (m + 1)) (Λ (m + 2))
+      (hts_def m) (hts_def (m + 2)) (hΛs_def m) (hΛs_def (m + 1))
 
 private theorem depth_perron_frobenius {n : ℕ} (hn : 1 ≤ n) {idx : ℝ}
     (hidx : idx ∈ IrreducibleDepthIndexSet n) :
@@ -3645,6 +3730,76 @@ private theorem center_finrank_eq_of_gen {K ι : Type} [Fintype ι]
       Submodule.smul_mem _ _ (Submodule.subset_span ⟨p, rfl⟩)
   exact Module.finrank_eq_card_basis (Module.Basis.mk h1 h2)
 
+private theorem vnaTens_center_coeff_right {ι₁ ι₂ H₁ H₂ : Type}
+    [NormedAddCommGroup H₁] [InnerProductSpace ℂ H₁] [CompleteSpace H₁]
+    [NormedAddCommGroup H₂] [InnerProductSpace ℂ H₂] [CompleteSpace H₂]
+    (b₁ : HilbertBasis ι₁ ℂ H₁) (b₂ : HilbertBasis ι₂ ℂ H₂)
+    (A₁ : VonNeumannAlgebra H₁) (A₂ : VonNeumannAlgebra H₂)
+    (A : VonNeumannAlgebra (HTens ι₁ ι₂))
+    (hmemA : ∀ (x : A₁.toStarSubalgebra) (y : A₂.toStarSubalgebra),
+      ampL b₁ x.1 * ampR b₂ y.1 ∈ A)
+    {k : ℕ} (e₁ : Module.Basis (Fin k) ℂ A₁.toStarSubalgebra)
+    (Z : A.toStarSubalgebra)
+    (hZC : Z ∈ Subalgebra.center ℂ A.toStarSubalgebra.toSubalgebra)
+    (S : Fin k → A₂.toStarSubalgebra)
+    (hSZ : Z.1 = ∑ r, ampL b₁ (e₁ r).1 * ampR b₂ (S r).1) :
+    ∀ r, S r ∈ Subalgebra.center ℂ A₂.toStarSubalgebra.toSubalgebra := fun r =>
+  Subalgebra.mem_center_iff.mpr fun y => by
+    have htermL : ∀ (a : H₁ →L[ℂ] H₁) (u v : H₂ →L[ℂ] H₂),
+        ampL (ι₂ := ι₂) b₁ a * ampR (ι₁ := ι₁) b₂ (v * u - u * v) =
+          ampR b₂ v * (ampL b₁ a * ampR b₂ u) - ampL b₁ a * ampR b₂ u * ampR b₂ v :=
+      fun a u v => by
+        rw [map_sub, mul_sub, map_mul, map_mul, ← mul_assoc, ampL_comm_ampR b₁ b₂ a v,
+          mul_assoc, mul_assoc]
+    have hc := congrArg Subtype.val ((Subalgebra.mem_center_iff.mp hZC)
+      ⟨ampL b₁ 1 * ampR b₂ y.1, hmemA 1 y⟩)
+    change ampL b₁ 1 * ampR b₂ y.1 * Z.1 = Z.1 * (ampL b₁ 1 * ampR b₂ y.1) at hc
+    rw [map_one, one_mul, hSZ, Finset.mul_sum, Finset.sum_mul] at hc
+    refine sub_eq_zero.mp (Subtype.ext (amp_sum_li_left b₁ b₂ A₁ e₁.linearIndependent
+      (fun r' => y.1 * (S r').1 - (S r').1 * y.1) ?_ r))
+    have heq : ∑ r', ampL (ι₂ := ι₂) b₁ (e₁ r').1 *
+        ampR (ι₁ := ι₁) b₂ (y.1 * (S r').1 - (S r').1 * y.1) =
+        ∑ r', ampR b₂ y.1 * (ampL b₁ (e₁ r').1 * ampR b₂ (S r').1) -
+          ∑ r', ampL b₁ (e₁ r').1 * ampR b₂ (S r').1 * ampR b₂ y.1 := by
+      rw [← Finset.sum_sub_distrib]
+      exact Finset.sum_congr rfl fun r' _ => htermL (e₁ r').1 (S r').1 y.1
+    rw [heq]; exact sub_eq_zero.mpr hc
+
+private theorem vnaTens_center_coeff_left {ι₁ ι₂ H₁ H₂ : Type}
+    [NormedAddCommGroup H₁] [InnerProductSpace ℂ H₁] [CompleteSpace H₁]
+    [NormedAddCommGroup H₂] [InnerProductSpace ℂ H₂] [CompleteSpace H₂]
+    (b₁ : HilbertBasis ι₁ ℂ H₁) (b₂ : HilbertBasis ι₂ ℂ H₂)
+    (A₁ : VonNeumannAlgebra H₁) (A₂ : VonNeumannAlgebra H₂)
+    (A : VonNeumannAlgebra (HTens ι₁ ι₂))
+    (hmemA : ∀ (x : A₁.toStarSubalgebra) (y : A₂.toStarSubalgebra),
+      ampL b₁ x.1 * ampR b₂ y.1 ∈ A)
+    {n₂ : ℕ} (c₂ : Fin n₂ → A₂.toStarSubalgebra) (hc₂li : LinearIndependent ℂ c₂)
+    (Z : A.toStarSubalgebra)
+    (hZC : Z ∈ Subalgebra.center ℂ A.toStarSubalgebra.toSubalgebra)
+    (U : Fin n₂ → A₁.toStarSubalgebra)
+    (hZU : Z.1 = ∑ j, ampL b₁ (U j).1 * ampR b₂ (c₂ j).1) :
+    ∀ j, U j ∈ Subalgebra.center ℂ A₁.toStarSubalgebra.toSubalgebra := fun j =>
+  Subalgebra.mem_center_iff.mpr fun x => by
+    have htermR : ∀ (a u : H₁ →L[ℂ] H₁) (v : H₂ →L[ℂ] H₂),
+        ampL (ι₂ := ι₂) b₁ (a * u - u * a) * ampR (ι₁ := ι₁) b₂ v =
+          ampL b₁ a * (ampL b₁ u * ampR b₂ v) - ampL b₁ u * ampR b₂ v * ampL b₁ a :=
+      fun a u v => by
+        rw [map_sub, sub_mul, map_mul, map_mul, mul_assoc, mul_assoc,
+          ampL_comm_ampR b₁ b₂ a v, ← mul_assoc (ampL b₁ u)]
+    have hc := congrArg Subtype.val ((Subalgebra.mem_center_iff.mp hZC)
+      ⟨ampL b₁ x.1 * ampR b₂ 1, hmemA x 1⟩)
+    change ampL b₁ x.1 * ampR b₂ 1 * Z.1 = Z.1 * (ampL b₁ x.1 * ampR b₂ 1) at hc
+    rw [map_one, mul_one, hZU, Finset.mul_sum, Finset.sum_mul] at hc
+    refine sub_eq_zero.mp (Subtype.ext (amp_sum_li_right b₁ b₂ A₂ hc₂li
+      (fun j' => x.1 * (U j').1 - (U j').1 * x.1) ?_ j))
+    have heq : ∑ j', ampL (ι₂ := ι₂) b₁ (x.1 * (U j').1 - (U j').1 * x.1) *
+        ampR (ι₁ := ι₁) b₂ (c₂ j').1 =
+        ∑ j', ampL b₁ x.1 * (ampL b₁ (U j').1 * ampR b₂ (c₂ j').1) -
+          ∑ j', ampL b₁ (U j').1 * ampR b₂ (c₂ j').1 * ampL b₁ x.1 := by
+      rw [← Finset.sum_sub_distrib]
+      exact Finset.sum_congr rfl fun j' _ => htermR x.1 (U j').1 (c₂ j').1
+    rw [heq]; exact sub_eq_zero.mpr hc
+
 private theorem vnaTens_center_mem_span {ι₁ ι₂ H₁ H₂ : Type}
     [NormedAddCommGroup H₁] [InnerProductSpace ℂ H₁] [CompleteSpace H₁]
     [NormedAddCommGroup H₂] [InnerProductSpace ℂ H₂] [CompleteSpace H₂]
@@ -3664,22 +3819,7 @@ private theorem vnaTens_center_mem_span {ι₁ ι₂ H₁ H₂ : Type}
     ∃ β : Fin n₁ × Fin n₂ → ℂ,
       Z.1 = ∑ p, β p • (ampL b₁ (c₁ p.1).1.1 * ampR b₂ (c₂ p.2).1.1) := by
   obtain ⟨S, hSZ⟩ := hdecomp Z
-  have hSC : ∀ r, S r ∈ Subalgebra.center ℂ A₂.toStarSubalgebra.toSubalgebra := fun r =>
-    Subalgebra.mem_center_iff.mpr fun y => by
-      have hc := congrArg Subtype.val ((Subalgebra.mem_center_iff.mp hZC)
-        ⟨ampL b₁ 1 * ampR b₂ y.1, hmemA 1 y⟩)
-      change ampL b₁ 1 * ampR b₂ y.1 * Z.1 = Z.1 * (ampL b₁ 1 * ampR b₂ y.1) at hc
-      rw [map_one, one_mul, hSZ, Finset.mul_sum, Finset.sum_mul] at hc
-      refine sub_eq_zero.mp (Subtype.ext (amp_sum_li_left b₁ b₂ A₁ e₁.linearIndependent
-        (fun r' => y.1 * (S r').1 - (S r').1 * y.1) ?_ r))
-      have heq : ∑ r', ampL (ι₂ := ι₂) b₁ (e₁ r').1 *
-          ampR (ι₁ := ι₁) b₂ (y.1 * (S r').1 - (S r').1 * y.1) =
-          ∑ r', ampR b₂ y.1 * (ampL b₁ (e₁ r').1 * ampR b₂ (S r').1) -
-            ∑ r', ampL b₁ (e₁ r').1 * ampR b₂ (S r').1 * ampR b₂ y.1 := by
-        rw [← Finset.sum_sub_distrib]; refine Finset.sum_congr rfl fun r' _ => ?_
-        rw [map_sub, mul_sub, map_mul, map_mul, ← mul_assoc, ampL_comm_ampR b₁ b₂ (e₁ r').1 y.1,
-          mul_assoc, mul_assoc]
-      rw [heq]; exact sub_eq_zero.mpr hc
+  have hSC := vnaTens_center_coeff_right b₁ b₂ A₁ A₂ A hmemA e₁ Z hZC S hSZ
   choose γ hγ using fun r => center_basis_decomp A₂ c₂ (S r) (hSC r)
   let U : Fin n₂ → A₁.toStarSubalgebra := fun j => ∑ r, γ r j • e₁ r
   have hZU : Z.1 = ∑ j, ampL b₁ (U j).1 * ampR b₂ (c₂ j).1.1 := by
@@ -3692,23 +3832,8 @@ private theorem vnaTens_center_mem_span {ι₁ ι₂ H₁ H₂ : Type}
     rw [← Finset.sum_mul, ← map_sum]; congr 2
     dsimp only [U]; rw [AddSubmonoidClass.coe_finsetSum]
     exact Finset.sum_congr rfl fun _ _ => SetLike.val_smul _ _ _
-  have hc₂li := center_basis_li A₂ c₂
-  have hUC : ∀ j, U j ∈ Subalgebra.center ℂ A₁.toStarSubalgebra.toSubalgebra := fun j =>
-    Subalgebra.mem_center_iff.mpr fun x => by
-      have hc := congrArg Subtype.val ((Subalgebra.mem_center_iff.mp hZC)
-        ⟨ampL b₁ x.1 * ampR b₂ 1, hmemA x 1⟩)
-      change ampL b₁ x.1 * ampR b₂ 1 * Z.1 = Z.1 * (ampL b₁ x.1 * ampR b₂ 1) at hc
-      rw [map_one, mul_one, hZU, Finset.mul_sum, Finset.sum_mul] at hc
-      refine sub_eq_zero.mp (Subtype.ext (amp_sum_li_right b₁ b₂ A₂ hc₂li
-        (fun j' => x.1 * (U j').1 - (U j').1 * x.1) ?_ j))
-      have heq : ∑ j', ampL (ι₂ := ι₂) b₁ (x.1 * (U j').1 - (U j').1 * x.1) *
-          ampR (ι₁ := ι₁) b₂ (c₂ j').1.1 =
-          ∑ j', ampL b₁ x.1 * (ampL b₁ (U j').1 * ampR b₂ (c₂ j').1.1) -
-            ∑ j', ampL b₁ (U j').1 * ampR b₂ (c₂ j').1.1 * ampL b₁ x.1 := by
-        rw [← Finset.sum_sub_distrib]; refine Finset.sum_congr rfl fun j' _ => ?_
-        rw [map_sub, sub_mul, map_mul, map_mul, mul_assoc, mul_assoc,
-          ampL_comm_ampR b₁ b₂ x.1 (c₂ j').1.1, ← mul_assoc (ampL b₁ (U j').1)]
-      rw [heq]; exact sub_eq_zero.mpr hc
+  have hUC := vnaTens_center_coeff_left b₁ b₂ A₁ A₂ A hmemA (fun j => (c₂ j).1)
+    (center_basis_li A₂ c₂) Z hZC U hZU
   choose δ hδ using fun j => center_basis_decomp A₁ c₁ (U j) (hUC j)
   refine ⟨fun p => δ p.2 p.1, ?_⟩
   rw [Fintype.sum_prod_type, Finset.sum_comm, hZU]
@@ -6203,6 +6328,10 @@ private theorem baseImage_step_eq {ι₁ ι₂ κ₁ κ₂ H₁ H₂ K₁ K₂ :
   have hZw : (Ψ Z).1 = w := congrArg Subtype.val (Ψ.apply_symm_apply ⟨w, hwS⟩)
   exact ⟨Z, (hiff Z).mpr (hZw.symm ▸ hw), hZw.symm⟩
 
+private noncomputable def starSubalgCenterDim {H : Type} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] [CompleteSpace H] (R : StarSubalgebra ℂ (H →L[ℂ] H)) : ℕ :=
+  Module.finrank ℂ (Subalgebra.center ℂ R.toSubalgebra)
+
 private theorem vnaTens_relComm_finrank_eq {ι₁ ι₂ H₁ H₂ : Type}
     [NormedAddCommGroup H₁] [InnerProductSpace ℂ H₁] [CompleteSpace H₁]
     [NormedAddCommGroup H₂] [InnerProductSpace ℂ H₂] [CompleteSpace H₂]
@@ -6216,12 +6345,12 @@ private theorem vnaTens_relComm_finrank_eq {ι₁ ι₂ H₁ H₂ : Type}
     (hT : (vnaTens d₁ d₂ B₁ B₂ : Set _) = S)
     (hf₁ : FiniteDimensional ℂ ↥(A₁.toStarSubalgebra ⊓ StarSubalgebra.centralizer ℂ S₁))
     (hf₂ : FiniteDimensional ℂ ↥(A₂.toStarSubalgebra ⊓ StarSubalgebra.centralizer ℂ S₂)) :
-    Module.finrank ℂ (Subalgebra.center ℂ
-      ((vnaTens d₁ d₂ A₁ A₂).toStarSubalgebra ⊓ StarSubalgebra.centralizer ℂ S).toSubalgebra) =
-    Module.finrank ℂ (Subalgebra.center ℂ
-      (A₁.toStarSubalgebra ⊓ StarSubalgebra.centralizer ℂ S₁).toSubalgebra) *
-    Module.finrank ℂ (Subalgebra.center ℂ
-      (A₂.toStarSubalgebra ⊓ StarSubalgebra.centralizer ℂ S₂).toSubalgebra) := by
+    starSubalgCenterDim
+      ((vnaTens d₁ d₂ A₁ A₂).toStarSubalgebra ⊓ StarSubalgebra.centralizer ℂ S) =
+    starSubalgCenterDim
+      (A₁.toStarSubalgebra ⊓ StarSubalgebra.centralizer ℂ S₁) *
+    starSubalgCenterDim
+      (A₂.toStarSubalgebra ⊓ StarSubalgebra.centralizer ℂ S₂) := by
   have : FiniteDimensional ℂ (vnaInter A₁ B₁.commutant).toStarSubalgebra := h1.symm ▸ hf₁
   have : FiniteDimensional ℂ (vnaInter A₂ B₂.commutant).toStarSubalgebra := h2.symm ▸ hf₂
   rw [← relComm_eq_centralizer _ _ _ hT, ← h1, ← h2]
@@ -6244,9 +6373,11 @@ private theorem vnaTensTower_centerDim {H₁ H₂ : Type}
       letI := T₂.instNormed k; letI := T₂.instInner k; letI := T₂.instComplete k
       ∀ (B₁ : VonNeumannAlgebra (T₁.space k)) (B₂ : VonNeumannAlgebra (T₂.space k)),
         (B₁ : Set _) = T₁.baseImage k → (B₂ : Set _) = T₂.baseImage k →
-        Module.finrank ℂ (Subalgebra.center ℂ
+        starSubalgCenterDim
           ((vnaTens (d₁ k) (d₂ k) (T₁.alg k) (T₂.alg k)).toStarSubalgebra ⊓
-            StarSubalgebra.centralizer ℂ (vnaTens (d₁ k) (d₂ k) B₁ B₂ : Set _)).toSubalgebra) =
+            StarSubalgebra.centralizer ℂ
+              (vnaTens (d₁ k) (d₂ k) B₁ B₂ :
+                Set (HTens (κ₁ k) (κ₂ k) →L[ℂ] HTens (κ₁ k) (κ₂ k)))) =
           T.centerDim (k + 1))
     (hirr : IsIrreducibleSubfactor (vnaTens b₁ b₂ N₁ N₂) (vnaTens b₁ b₂ M₁ M₂)) :
     ∀ k, T.centerDim k = T₁.centerDim k * T₂.centerDim k := by
@@ -6431,9 +6562,9 @@ private theorem exists_vnaTensTower {H₁ H₂ : Type}
       (fun k B₁ B₂ h1 h2 => by
         let _ := T₁.instNormed k; let _ := T₁.instInner k; let _ := T₁.instComplete k
         let _ := T₂.instNormed k; let _ := T₂.instInner k; let _ := T₂.instComplete k
-        exact congrArg (fun S => Module.finrank ℂ (Subalgebra.center ℂ
+        exact congrArg (fun S => starSubalgCenterDim
           ((vnaTens (d₁ k) (d₂ k) (T₁.alg k) (T₂.alg k)).toStarSubalgebra ⊓
-            StarSubalgebra.centralizer ℂ S).toSubalgebra)) (hbase k B₁ B₂ h1 h2)) hirr⟩
+            StarSubalgebra.centralizer ℂ S)) (hbase k B₁ B₂ h1 h2)) hirr⟩
 
 /-- Max-depth multiplicative semigroup theorem: the product of an irreducible depth-`m` Jones
 index and an irreducible depth-`n` Jones index is an irreducible depth-`max m n` Jones index. -/

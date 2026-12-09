@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Shubham Milind Phal. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Shubham Milind Phal
+-/
 module
 
 public import Mathoverflow308367.TowerRigidity
@@ -102,9 +107,11 @@ private theorem lp_single_dense {β : Type} :
       simp only [g, lp.coeFn_sum, Finset.sum_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
         lpS1_eq, lp.single_apply, Pi.single_apply, mul_ite, mul_one, mul_zero]
       by_cases hb : b ∈ F
-      · rw [if_pos hb, Finset.sum_eq_single b (fun c _ hc => if_neg hc.symm) (fun h => (h hb).elim),
-          if_pos rfl]
-      · rw [if_neg hb]; exact Finset.sum_eq_zero fun c hc => if_neg fun e => hb (by rwa [e])
+      · rw [ite_eq_left hb,
+          Finset.sum_eq_single b (fun c _ hc => ite_eq_right hc.symm) (fun h => (h hb).elim),
+          ite_eq_left rfl]
+      · rw [ite_eq_right hb]
+        exact Finset.sum_eq_zero fun c hc => ite_eq_right fun e => hb (by rwa [e])
     change ‖f b - g b‖ ^ 2 = _; rw [hgb]; split_ifs <;> simp
   have hd := hF F le_rfl; rw [Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr
     (hs.sum_le_tsum F fun _ _ => sq_nonneg _)), neg_sub] at hd
@@ -113,10 +120,10 @@ private theorem lp_single_dense {β : Type} :
     simpa using (lp.memℓp (f - g)).summable (by norm_num : (0 : ℝ) < (2 : ENNReal).toReal)
   have hts : ∑' b, ‖(f - g) b‖ ^ 2 = ∑' p : ↥((F : Set β)ᶜ), ‖f p.1‖ ^ 2 := by
     rw [← hsfg.sum_add_tsum_compl (s := F),
-      Finset.sum_eq_zero fun b hb => by rw [hfg, if_pos hb], zero_add]
+      Finset.sum_eq_zero fun b hb => by rw [hfg, ite_eq_left hb], zero_add]
     exact tsum_congr fun p => by
       have hp : p.1 ∉ F := p.2
-      change ‖(f - g) p.1‖ ^ 2 = ‖f p.1‖ ^ 2; rw [hfg p.1, if_neg hp]
+      change ‖(f - g) p.1‖ ^ 2 = ‖f p.1‖ ^ 2; rw [hfg p.1, ite_eq_right hp]
   rw [dist_eq_norm]; nlinarith [norm_nonneg (f - g)]
 
 private abbrev Gam (G : Type) : Type := FinPerm (ℕ × G)
@@ -491,11 +498,11 @@ private theorem grpVNA_intertwine {G : Type} [Group G] [Finite G]
       change (gAct g₁ _).1 ((gAct g₁ _).1 (σ.1 ((gAct g₂ _).1 (M + 1 + k, q₀)))) = _ at h1
       have hq1 : g₁⁻¹ * q₀ * r⁻¹ ∈ H₀ := by simp [r, mul_assoc, H₀.one_mem]
       have he1 : (gAct g₁ (hSw a₀ (M + 1 + k) r)).1 (M + 1 + k, q₀) = (a₀, q₀) := by
-        rw [hSw_act, if_pos hq1, Equiv.swap_apply_right]
+        rw [hSw_act, ite_eq_left hq1, Equiv.swap_apply_right]
       rw [hinv1, he1, hSw_act] at h1
       by_cases h2 : g₂⁻¹ * q₀ * r⁻¹ ∈ H₀
-      · rw [if_pos h2, Equiv.swap_apply_right] at h1; exact hp0 h1
-      · rw [if_neg h2, hfix (M + 1 + k) (by omega)] at h1
+      · rw [ite_eq_left h2, Equiv.swap_apply_right] at h1; exact hp0 h1
+      · rw [ite_eq_right h2, hfix (M + 1 + k) (by omega)] at h1
         have := congrArg Prod.fst h1; dsimp at this; omega
     have hst : ∀ k k', k ≠ k' → (seq k').1 (M + 1 + k, q₀) = (M + 1 + k, q₀) :=
       fun k k' hne => by
@@ -525,8 +532,8 @@ private theorem grpVNA_intertwine {G : Type} [Group G] [Finite G]
   have hm : (seq k).1 (2 * k, g₁) = (2 * k + 1, g₁) := by
     change (gAct g₁ _).1 ((gAct g₂ _).1 (2 * k, g₁)) = _
     have e2 : (gAct g₂ (hSw (2 * k) (2 * k + 1) 1)).1 (2 * k, g₁) = (2 * k, g₁) := by
-      rw [hSw_act, if_neg (by simpa only [inv_one, mul_one] using hnot)]
-    rw [e2, hSw_act, if_pos (by simp [H₀.one_mem]), Equiv.swap_apply_left]
+      rw [hSw_act, ite_eq_right (by simpa only [inv_one, mul_one] using hnot)]
+    rw [e2, hSw_act, ite_eq_left (by simp [H₀.one_mem]), Equiv.swap_apply_left]
   have hs : (seq k').1 (2 * k, g₁) = (2 * k, g₁) := by
     have n1 : 2 * k ≠ 2 * k' := by omega
     have n2 : 2 * k ≠ 2 * k' + 1 := by omega
@@ -969,7 +976,7 @@ private noncomputable def mcEmb {I G : Type} [Group G] {P : Subgroup G} [Decidab
       refine (Function.Injective.summable_iff (f := fun q : (I × P) × Gam G =>
         ‖if q.1 = (i, p) then f q.2 else 0‖ ^ (2 : ℝ))
         (g := fun σ : Gam G => ((i, p), σ)) (fun _ _ h => (Prod.mk.inj h).2) ?_).mp ?_
-      · intro q hq; rw [if_neg fun he => hq ⟨q.2, Prod.ext he.symm rfl⟩]; simp
+      · intro q hq; rw [ite_eq_right fun he => hq ⟨q.2, Prod.ext he.symm rfl⟩]; simp
       · simpa [Function.comp_def] using (lp.memℓp f).summable (by norm_num))
   LinearMap.mkContinuous
     ⟨⟨fun f => ⟨fun q => if q.1 = (i, p) then f q.2 else 0, hm f⟩,
@@ -1019,14 +1026,15 @@ private theorem mcEmb_proj {I G : Type} [Group G] {P : Subgroup G} [Fintype I] [
       refine tsum_eq_tsum_of_ne_zero_bij (fun σ => ((i, p), σ.1))
         (fun _ _ h => Subtype.ext (Prod.mk.inj h).2) (fun q hq => ?_)
         (fun σ => by
-            change inner ℂ (if ((i, p) : I × P) = (i, p) then f σ.1 else 0) _ = _; rw [if_pos rfl]
+            change inner ℂ (if ((i, p) : I × P) = (i, p) then f σ.1 else 0) _ = _
+            rw [ite_eq_left rfl]
             rfl)
       rcases q with ⟨q1, σ⟩; simp only [Function.mem_support, ne_eq] at hq
       have he : q1 = (i, p) := by
         by_contra h; exact hq (by change inner ℂ (if q1 = (i, p) then f σ else 0) _ = 0; simp [h])
       subst he; exact Set.mem_range.mpr ⟨⟨σ, by
         change inner ℂ (if ((i, p) : I × P) = (i, p) then f σ else 0) _ ≠ 0 at hq
-        rw [if_pos rfl] at hq; exact hq⟩, rfl⟩,
+        rw [ite_eq_left rfl] at hq; exact hq⟩, rfl⟩,
    fun i p j q => ContinuousLinearMap.ext fun f => lp.ext (funext fun σ => by
       by_cases h : (i, p) = (j, q) <;> simp [h, mcProj, mcEmb]),
    ContinuousLinearMap.ext fun F => lp.ext (funext fun ⟨⟨i, p⟩, σ⟩ => by
@@ -1034,7 +1042,7 @@ private theorem mcEmb_proj {I G : Type} [Group G] {P : Subgroup G} [Fintype I] [
         Finset.sum_apply, one_apply_eq_self]
       rw [Finset.sum_eq_single (i, p)]
       · change (if (i, p) = (i, p) then F ((i, p), σ) else 0) = _; simp
-      · intro b _ hb; change (if (i, p) = b then _ else 0) = 0; exact if_neg (Ne.symm hb)
+      · intro b _ hb; change (if (i, p) = b then _ else 0) = 0; exact ite_eq_right (Ne.symm hb)
       · intro h; exact absurd (Finset.mem_univ _) h)⟩
 
 private noncomputable def mcDiag {I G : Type} [Group G] {P : Subgroup G} [Fintype I] [Fintype P]
@@ -1079,12 +1087,12 @@ private theorem mc_alg {I G : Type} [Group G] {P : Subgroup G} [Fintype I] [Fint
   refine ⟨fun i j k l x y => by
       dsimp [mcDiag]; simp_rw [Finset.sum_mul, Finset.mul_sum, hbm]
       by_cases hjk : j = k
-      · subst hjk; rw [if_pos rfl]; refine Finset.sum_congr rfl fun p _ => ?_
+      · subst hjk; rw [ite_eq_left rfl]; refine Finset.sum_congr rfl fun p _ => ?_
         rw [Finset.sum_eq_single p]; · simp [← autG_props.2.2.1]
-        · intro q _ hq; exact if_neg (by simp [hq.symm])
+        · intro q _ hq; exact ite_eq_right (by simp [hq.symm])
         · intro h; exact absurd (Finset.mem_univ _) h
-      · rw [if_neg hjk]; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ =>
-          if_neg (by simp [hjk]),
+      · rw [ite_eq_right hjk]; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ =>
+          ite_eq_right (by simp [hjk]),
     fun i j x => by
       dsimp [mcDiag]; rw [star_sum]; exact Finset.sum_congr rfl fun p _ => by
         rw [hbs, ← autG_props.2.2.2.1],
@@ -1092,7 +1100,7 @@ private theorem mc_alg {I G : Type} [Group G] {P : Subgroup G} [Fintype I] [Fint
       dsimp [mcGrp]; simp_rw [Finset.sum_mul, Finset.mul_sum, hep_m]; rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun ip _ => ?_
       rw [Finset.sum_eq_single (ip.1, q₂ * ip.2)]; · simp [mul_assoc]
-      · intro b _ hb; exact if_neg hb
+      · intro b _ hb; exact ite_eq_right hb
       · intro h; exact absurd (Finset.mem_univ _) h,
     fun q => by
       dsimp [mcGrp]; rw [star_sum]
@@ -1148,22 +1156,24 @@ private theorem matCross_decomp {I G : Type} [Group G] {P : Subgroup G} [Fintype
   have hmc_grp : ∀ (q : P) j r, (mcGrp (I := I) q).comp (mcEmb j r) = mcEmb j (q * r) :=
     fun q j r => by
       dsimp [mcGrp]; rw [clm_sum_comp, Finset.sum_eq_single (j, r)]
-      · rw [ContinuousLinearMap.comp_assoc, hpe, if_pos rfl]; rfl
-      · intro b _ hb; rw [ContinuousLinearMap.comp_assoc, hpe, if_neg (by simpa using hb),
+      · rw [ContinuousLinearMap.comp_assoc, hpe, ite_eq_left rfl]; rfl
+      · intro b _ hb; rw [ContinuousLinearMap.comp_assoc, hpe, ite_eq_right (by simpa using hb),
           ContinuousLinearMap.comp_zero]
       · intro h; exact absurd (Finset.mem_univ _) h
   have hmc_diag : ∀ i j x k r, (mcDiag (I := I) (P := P) i j x).comp (mcEmb k r) =
       if j = k then (mcEmb i r).comp (autG r.1⁻¹ x) else 0 := fun i j x k r => by
     dsimp [mcDiag]; rw [clm_sum_comp]
     by_cases hjk : j = k
-    · subst hjk; rw [if_pos rfl, Finset.sum_eq_single r]
-      · rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc, hpe, if_pos rfl]; rfl
+    · subst hjk; rw [ite_eq_left rfl, Finset.sum_eq_single r]
+      · rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc, hpe, ite_eq_left rfl]
+        rfl
       · intro p _ hp; rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc, hpe,
-          if_neg (by simp [hp]), ContinuousLinearMap.comp_zero, ContinuousLinearMap.comp_zero]
+          ite_eq_right (by simp [hp]), ContinuousLinearMap.comp_zero, ContinuousLinearMap.comp_zero]
       · intro h; exact absurd (Finset.mem_univ _) h
-    · rw [if_neg hjk]; exact Finset.sum_eq_zero fun p _ => by
+    · rw [ite_eq_right hjk]; exact Finset.sum_eq_zero fun p _ => by
         rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc, hpe,
-          if_neg (by simp [hjk]), ContinuousLinearMap.comp_zero, ContinuousLinearMap.comp_zero]
+          ite_eq_right (by simp [hjk]), ContinuousLinearMap.comp_zero,
+          ContinuousLinearMap.comp_zero]
   let rt (τ : Gam G) : HMC I P →L[ℂ] HMC I P :=
     ∑ ip : I × P, (mcEmb ip.1 ip.2).comp ((rReg τ).comp (mcProj ip.1 ip.2))
   let rq (q : P) : HMC I P →L[ℂ] HMC I P :=
@@ -1171,28 +1181,30 @@ private theorem matCross_decomp {I G : Type} [Group G] {P : Subgroup G} [Fintype
   have hrt_e : ∀ τ i p, (rt τ).comp (mcEmb i p) = (mcEmb i p).comp (rReg τ) ∧
       (mcProj i p).comp (rt τ) = (rReg τ).comp (mcProj i p) := fun τ i p =>
     ⟨by dsimp [rt]; rw [clm_sum_comp, Finset.sum_eq_single (i, p)]
-        · rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc, hpe, if_pos rfl]; rfl
+        · rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc, hpe, ite_eq_left rfl]
+          rfl
         · intro b _ hb; rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc, hpe,
-            if_neg (by simpa using hb), ContinuousLinearMap.comp_zero,
+            ite_eq_right (by simpa using hb), ContinuousLinearMap.comp_zero,
               ContinuousLinearMap.comp_zero]
         · intro h; exact absurd (Finset.mem_univ _) h,
      by dsimp [rt]; rw [clm_comp_sum, Finset.sum_eq_single (i, p)]
-        · rw [← ContinuousLinearMap.comp_assoc, hpe, if_pos rfl]; rfl
+        · rw [← ContinuousLinearMap.comp_assoc, hpe, ite_eq_left rfl]; rfl
         · intro b _ hb; rw [← ContinuousLinearMap.comp_assoc, hpe,
-            if_neg (by simpa using Ne.symm hb), ContinuousLinearMap.zero_comp]
+            ite_eq_right (by simpa using Ne.symm hb), ContinuousLinearMap.zero_comp]
         · intro h; exact absurd (Finset.mem_univ _) h⟩
   have hrq_e : ∀ q i p, (rq q).comp (mcEmb i p) = (mcEmb i (p * q)).comp (uAct q.1⁻¹) ∧
       (mcProj i (p * q)).comp (rq q) = (uAct q.1⁻¹).comp (mcProj i p) := fun q i p =>
     ⟨by dsimp [rq]; rw [clm_sum_comp, Finset.sum_eq_single (i, p)]
-        · rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc, hpe, if_pos rfl]; rfl
+        · rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc, hpe, ite_eq_left rfl]
+          rfl
         · intro b _ hb; rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc, hpe,
-            if_neg (by simpa using hb), ContinuousLinearMap.comp_zero,
+            ite_eq_right (by simpa using hb), ContinuousLinearMap.comp_zero,
               ContinuousLinearMap.comp_zero]
         · intro h; exact absurd (Finset.mem_univ _) h,
      by dsimp [rq]; rw [clm_comp_sum, Finset.sum_eq_single (i, p)]
-        · rw [← ContinuousLinearMap.comp_assoc, hpe, if_pos rfl]; rfl
+        · rw [← ContinuousLinearMap.comp_assoc, hpe, ite_eq_left rfl]; rfl
         · intro b _ hb; rw [← ContinuousLinearMap.comp_assoc, hpe,
-            if_neg fun e => hb (Prod.ext (Prod.mk.inj e).1.symm
+            ite_eq_right fun e => hb (Prod.ext (Prod.mk.inj e).1.symm
               (mul_right_cancel (Prod.mk.inj e).2.symm)), ContinuousLinearMap.zero_comp]
         · intro h; exact absurd (Finset.mem_univ _) h⟩
   have heq_emb : ∀ A B : HMC I P →L[ℂ] HMC I P,
@@ -1214,7 +1226,7 @@ private theorem matCross_decomp {I G : Type} [Group G] {P : Subgroup G} [Fintype
         (mcDiag i j x).comp ((rt τ).comp (mcEmb k r))
       rw [hmc_diag, (hrt_e τ k r).1, ← ContinuousLinearMap.comp_assoc, hmc_diag]
       by_cases hjk : j = k
-      · rw [if_pos hjk, ← ContinuousLinearMap.comp_assoc, (hrt_e τ i r).1,
+      · rw [ite_eq_left hjk, ← ContinuousLinearMap.comp_assoc, (hrt_e τ i r).1,
           ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc]
         exact congrArg ((mcEmb i r).comp ·)
           ((grpVNA_eq_rReg_comm _).mp (autG_mem_grpVNA r.1⁻¹ hx) τ).symm
@@ -1230,7 +1242,7 @@ private theorem matCross_decomp {I G : Type} [Group G] {P : Subgroup G} [Fintype
         (mcDiag i j x).comp ((rq q).comp (mcEmb k r))
       rw [hmc_diag, (hrq_e q k r).1, ← ContinuousLinearMap.comp_assoc, hmc_diag]
       by_cases hjk : j = k
-      · rw [if_pos hjk, ← ContinuousLinearMap.comp_assoc, (hrq_e q i r).1, if_pos hjk,
+      · rw [ite_eq_left hjk, ← ContinuousLinearMap.comp_assoc, (hrq_e q i r).1, ite_eq_left hjk,
           ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc]
         refine congrArg ((mcEmb i (r * q)).comp ·) ?_
         change uAct q.1⁻¹ * autG r.1⁻¹ x = autG (r * q).1⁻¹ x * uAct q.1⁻¹
@@ -1262,7 +1274,7 @@ private theorem matCross_decomp {I G : Type} [Group G] {P : Subgroup G} [Fintype
     (fun r : P => (mcEmb i r).comp ((mcProj i r).comp (Z.comp (mcEmb j q))))).symm.trans ?_
   rw [Finset.sum_eq_single j]
   · refine Finset.sum_congr rfl fun p _ => ?_
-    rw [if_pos rfl]; congr 1
+    rw [ite_eq_left rfl]; congr 1
     have hq1 : (mcProj i (p * q)).comp (Z.comp (mcEmb j q)) =
         uAct q.1⁻¹ * (mcProj i p).comp (Z.comp (mcEmb j 1)) * star (uAct q.1⁻¹) := by
       have he := congrArg (fun T => ((mcProj i (p * q)).comp (T.comp (mcEmb j 1))) *
@@ -1281,7 +1293,7 @@ private theorem matCross_decomp {I G : Type} [Group G] {P : Subgroup G} [Fintype
     change (mcProj i (p * q)).comp (Z.comp (mcEmb j q)) = _
     rw [hq1]; change autG q.1⁻¹ _ = _; rw [mcSlice, ← autG_props.2.1]
     exact congrArg (autG · _) (by simp [mul_assoc])
-  · intro k _ hk; exact Finset.sum_eq_zero fun _ _ => if_neg hk
+  · intro k _ hk; exact Finset.sum_eq_zero fun _ _ => ite_eq_right hk
   · intro h; exact absurd (Finset.mem_univ _) h
 
 private theorem mcSlice_eval {I G : Type} [Group G] {P : Subgroup G} [Fintype I] [Fintype P]
@@ -1294,8 +1306,8 @@ private theorem mcSlice_eval {I G : Type} [Group G] {P : Subgroup G} [Fintype I]
   refine ⟨fun i j x p i' j' p' => by
       have hg : (mcGrp (I := I) p).comp (mcEmb j' 1) = mcEmb j' p := by
         dsimp [mcGrp]; rw [clm_sum_comp, Finset.sum_eq_single (j', 1)]
-        · rw [ContinuousLinearMap.comp_assoc, hpe, if_pos rfl, mul_one]; rfl
-        · intro b _ hb; rw [ContinuousLinearMap.comp_assoc, hpe, if_neg (by simpa using hb),
+        · rw [ContinuousLinearMap.comp_assoc, hpe, ite_eq_left rfl, mul_one]; rfl
+        · intro b _ hb; rw [ContinuousLinearMap.comp_assoc, hpe, ite_eq_right (by simpa using hb),
             ContinuousLinearMap.comp_zero]
         · intro h; exact absurd (Finset.mem_univ _) h
       have hcut : ∀ r : P, (mcProj i' p').comp
@@ -1303,24 +1315,25 @@ private theorem mcSlice_eval {I G : Type} [Group G] {P : Subgroup G} [Fintype I]
           if (i', p') = (i, r) ∧ (j, r) = (j', p) then autG r.1⁻¹ x else 0 := fun r => by
         rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc (autG _ x), hpe]
         by_cases h2 : (j, r) = (j', p)
-        · rw [if_pos h2, clm_comp_id, ← ContinuousLinearMap.comp_assoc, hpe]
+        · rw [ite_eq_left h2, clm_comp_id, ← ContinuousLinearMap.comp_assoc, hpe]
           by_cases h1 : (i', p') = (i, r) <;> simp [h1, h2, clm_id_comp]
         · simp [h2]
       dsimp [mcSlice]; rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_assoc, hg]
       dsimp [mcDiag]; simp_rw [clm_sum_comp, clm_comp_sum, hcut]
       by_cases hc : i' = i ∧ j' = j ∧ p' = p
-      · rcases hc with ⟨rfl, rfl, rfl⟩; rw [if_pos ⟨rfl, rfl, rfl⟩, Finset.sum_eq_single p']
-        · simp only [and_self, if_true, ← autG_props.2.1, mul_inv_cancel, autG_props.1]
-        · intro r _ hr; exact if_neg (by simp [hr.symm])
+      · rcases hc with ⟨rfl, rfl, rfl⟩; rw [ite_eq_left ⟨rfl, rfl, rfl⟩, Finset.sum_eq_single p']
+        · simp only [and_self, ite_true, ← autG_props.2.1, mul_inv_cancel, autG_props.1]
+        · intro r _ hr; exact ite_eq_right (by simp [hr.symm])
         · intro h; exact absurd (Finset.mem_univ _) h
-      · rw [if_neg hc, Finset.sum_eq_zero fun r _ => if_neg fun ⟨e1, e2⟩ => hc
+      · rw [ite_eq_right hc, Finset.sum_eq_zero fun r _ => ite_eq_right fun ⟨e1, e2⟩ => hc
           ⟨(Prod.mk.inj e1).1, (Prod.mk.inj e2).1.symm,
            (Prod.mk.inj e1).2.trans (Prod.mk.inj e2).2⟩]; simp [autG],
     fun i j p => by
       dsimp [mcSlice]; rw [clm_id_comp, hpe]
       by_cases h : i = j ∧ p = 1
       · rcases h with ⟨rfl, rfl⟩; simp [autG_props.1]
-      · rw [if_neg h, if_neg fun e => h ⟨(Prod.mk.inj e).1, (Prod.mk.inj e).2⟩]; simp [autG]⟩
+      · rw [ite_eq_right h, ite_eq_right fun e => h ⟨(Prod.mk.inj e).1, (Prod.mk.inj e).2⟩]
+        simp [autG]⟩
 
 private theorem mcSlice_smul {I G : Type} [Group G] {P : Subgroup G} [Fintype I] [Fintype P]
     [DecidableEq I] [DecidableEq P] (z : ℂ) (Z : HMC I P →L[ℂ] HMC I P) (i j : I) (p : P) :
@@ -1351,7 +1364,7 @@ private theorem mcSlice_mul {I G : Type} [Group G] {P : Subgroup G} [Fintype I] 
       rw [mul_assoc, ← mul_assoc (mcGrp p), mc_alg.2.2.2.2.2.1,
         mul_assoc (mcDiag k l' _), mc_alg.2.2.1, ← mul_assoc, mc_alg.1]
       by_cases hjk : j = k
-      · rw [if_pos hjk, (mcSlice_eval (I := I) (P := P)).1]
+      · rw [ite_eq_left hjk, (mcSlice_eval (I := I) (P := P)).1]
         by_cases h1 : i = i' <;> by_cases h2 : l = l' <;> by_cases h3 : r = p * q <;>
           simp [hjk, h1, h2, h3]
       · simp [hjk, mcSlice, autG]
@@ -1361,7 +1374,7 @@ private theorem mcSlice_mul {I G : Type} [Group G] {P : Subgroup G} [Fintype I] 
   · refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun p _ => ?_
     rw [Finset.sum_eq_single j, Finset.sum_eq_single l, Finset.sum_eq_single (p⁻¹ * r)]
     · simp
-    · intro q _ hq; exact if_neg fun e => hq (by rw [e.2.2.2, inv_mul_cancel_left])
+    · intro q _ hq; exact ite_eq_right fun e => hq (by rw [e.2.2.2, inv_mul_cancel_left])
     · intro h; exact absurd (Finset.mem_univ _) h
     · intro l' _ hl; simp [hl.symm]
     · intro h; exact absurd (Finset.mem_univ _) h
@@ -1381,13 +1394,15 @@ private theorem mcSlice_diag_mul {I G : Type} [Group G] {P : Subgroup G} [Fintyp
         (autG p.1⁻¹ (f i)).comp (mcProj i p) := by
       dsimp [mcDiag]; simp_rw [clm_comp_sum]; rw [Finset.sum_eq_single i]
       · rw [Finset.sum_eq_single p]
-        · rw [← ContinuousLinearMap.comp_assoc, hpe, if_pos rfl, clm_id_comp]
+        · rw [← ContinuousLinearMap.comp_assoc, hpe, ite_eq_left rfl, clm_id_comp]
         · intro r _ hr
-          rw [← ContinuousLinearMap.comp_assoc, hpe, if_neg (fun e => hr (Prod.mk.inj e).2.symm),
+          rw [← ContinuousLinearMap.comp_assoc, hpe,
+            ite_eq_right (fun e => hr (Prod.mk.inj e).2.symm),
             ContinuousLinearMap.zero_comp]
         · intro h; exact absurd (Finset.mem_univ _) h
       · intro k _ hk; exact Finset.sum_eq_zero fun _ _ => by
-          rw [← ContinuousLinearMap.comp_assoc, hpe, if_neg (fun e => hk (Prod.mk.inj e).1.symm),
+          rw [← ContinuousLinearMap.comp_assoc, hpe,
+            ite_eq_right (fun e => hk (Prod.mk.inj e).1.symm),
             ContinuousLinearMap.zero_comp]
       · intro h; exact absurd (Finset.mem_univ _) h
     dsimp [mcSlice]; rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_assoc,
@@ -1398,15 +1413,16 @@ private theorem mcSlice_diag_mul {I G : Type} [Group G] {P : Subgroup G} [Fintyp
         (mcEmb j 1).comp (f j) := by
       dsimp [mcDiag]; simp_rw [clm_sum_comp]; rw [Finset.sum_eq_single j]
       · rw [Finset.sum_eq_single 1]
-        · rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc, hpe, if_pos rfl,
+        · rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc, hpe, ite_eq_left rfl,
             clm_comp_id, Subgroup.coe_one, inv_one, autG_props.1]
         · intro r _ hr; rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc, hpe,
-            if_neg (fun e => hr (Prod.mk.inj e).2), ContinuousLinearMap.comp_zero,
+            ite_eq_right (fun e => hr (Prod.mk.inj e).2), ContinuousLinearMap.comp_zero,
             ContinuousLinearMap.comp_zero]
         · intro h; exact absurd (Finset.mem_univ _) h
       · intro k _ hk; exact Finset.sum_eq_zero fun _ _ => by
           rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc, hpe,
-            if_neg (by simp [hk]), ContinuousLinearMap.comp_zero, ContinuousLinearMap.comp_zero]
+            ite_eq_right (by simp [hk]), ContinuousLinearMap.comp_zero,
+            ContinuousLinearMap.comp_zero]
       · intro h; exact absurd (Finset.mem_univ _) h
     dsimp [mcSlice]; rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_assoc, hR,
       ← ContinuousLinearMap.comp_assoc W, ← ContinuousLinearMap.comp_assoc,
@@ -1546,7 +1562,9 @@ private theorem matCross_isII1Factor (I : Type) {G : Type} [Group G] [Finite G]
             (mcSlice_eval (I := I) (P := P)).1 i₀ i₀ (lReg (τ k)) 1 i₀ i₀ 1
         rw [hs, d1G, lpS1_eq, lReg, lpShift_single, show Equiv.mulLeft (τ k) 1 = τ k from mul_one _,
           lp.single_apply, Pi.single_apply]
-        by_cases hkm : k = m <;> [simp [hkm]; rw [if_neg hkm, if_neg (hne k m hkm).symm]]
+        by_cases hkm : k = m
+        · simp [hkm]
+        · rw [ite_eq_right hkm, ite_eq_right (hne k m hkm).symm]
       have hsm : mcSlice (∑ k ∈ s, c k • (f k).1) i₀ i₀ 1 =
           ∑ k ∈ s, c k • mcSlice (f k).1 i₀ i₀ 1 := by
         rw [mcSlice_sum]; exact Finset.sum_congr rfl fun _ _ => by simp [mcSlice, autG]
@@ -1554,7 +1572,7 @@ private theorem matCross_isII1Factor (I : Type) {G : Type} [Group G] [Finite G]
       rw [hsm, show mcSlice (0 : HMC I P →L[ℂ] _) i₀ i₀ 1 = 0 by simp [mcSlice, autG]] at hev
       simp only [sum_apply, smul_apply, zero_apply, lp.coeFn_sum, lp.coeFn_smul,
         lp.coeFn_zero, Finset.sum_apply, Pi.smul_apply, Pi.zero_apply, smul_eq_mul, h1, mul_ite,
-        mul_one, mul_zero, Finset.sum_ite_eq' s m, if_pos hm] at hev
+        mul_one, mul_zero, Finset.sum_ite_eq' s m, ite_eq_left hm] at hev
       exact hev
     exact fun _ =>
       let n := Module.finrank ℂ (matCross I P).toStarSubalgebra + 1
@@ -1605,36 +1623,36 @@ private theorem matCross_isII1Factor (I : Type) {G : Type} [Group G] [Finite G]
         mcSlice (c a b 1 • (if b = i₀ then mcDiag (I := I) (P := P) a i (1 * 1) else 0))
         i₀ j 1 = if i = j then c i₀ i₀ 1 • 1 else 0 := by
       rw [Finset.sum_eq_single i₀, Finset.sum_eq_single i₀]
-      · rw [if_pos rfl, mul_one, hsl_1]; simp only [true_and, eq_comm (a := j)]
-      · intro b _ hb; rw [if_neg hb]; simp [mcSlice, autG]
+      · rw [ite_eq_left rfl, mul_one, hsl_1]; simp only [true_and, eq_comm (a := j)]
+      · intro b _ hb; rw [ite_eq_right hb]; simp [mcSlice, autG]
       · intro h; exact absurd (Finset.mem_univ _) h
       · intro a _ ha; refine Finset.sum_eq_zero fun b _ => ?_
         split_ifs
-        · rw [mul_one, hsl_1, if_neg (fun h => ha h.1.symm)]
+        · rw [mul_one, hsl_1, ite_eq_right (fun h => ha h.1.symm)]
         · simp [mcSlice, autG]
       · intro h; exact absurd (Finset.mem_univ _) h
     have rhs' : ∑ a : I, ∑ b : I,
         mcSlice (c a b 1 • (if i = a then mcDiag (I := I) (P := P) i₀ b (1 * 1) else 0))
         i₀ j 1 = c i j 1 • 1 := by
       rw [Finset.sum_eq_single i, Finset.sum_eq_single j]
-      · rw [if_pos rfl, mul_one, hsl_1, if_pos ⟨rfl, rfl⟩]
-      · intro b _ hb; rw [if_pos rfl, mul_one, hsl_1, if_neg (fun h => hb h.2.symm)]
+      · rw [ite_eq_left rfl, mul_one, hsl_1, ite_eq_left ⟨rfl, rfl⟩]
+      · intro b _ hb; rw [ite_eq_left rfl, mul_one, hsl_1, ite_eq_right (fun h => hb h.2.symm)]
       · intro h; exact absurd (Finset.mem_univ _) h
       · intro a _ ha; refine Finset.sum_eq_zero fun b _ => by
-          rw [if_neg ha.symm]; simp [mcSlice, autG]
+          rw [ite_eq_right ha.symm]; simp [mcSlice, autG]
       · intro h; exact absurd (Finset.mem_univ _) h
     rw [lhs', rhs'] at e
     have h1 : (1 : HG G →L[ℂ] HG G) ≠ 0 := fun h => zero_ne_one (α := ℂ) (by
       simpa [d1G, lpS1_eq] using congrArg (fun T : HG G →L[ℂ] HG G => T (d1G G) (1 : Gam G)) h.symm)
     by_cases hij : i = j
-    · rw [if_pos hij] at e ⊢
+    · rw [ite_eq_left hij] at e ⊢
       exact sub_eq_zero.mp ((smul_eq_zero.mp (by
           rw [sub_smul, sub_eq_zero]; exact e)).resolve_right h1)
-    · rw [if_neg hij] at e ⊢; exact (smul_eq_zero.mp e).resolve_right h1
+    · rw [ite_eq_right hij] at e ⊢; exact (smul_eq_zero.mp e).resolve_right h1
   refine ⟨c i₀ i₀ 1, ?_⟩
   rw [hZ1, ← mc_alg.2.2.2.2.2.2, Finset.smul_sum]; refine Finset.sum_congr rfl fun i _ => ?_
-  rw [Finset.sum_eq_single i]; · rw [hcij, if_pos rfl]
-  · intro j _ hj; rw [hcij, if_neg hj.symm, zero_smul]
+  rw [Finset.sum_eq_single i]; · rw [hcij, ite_eq_left rfl]
+  · intro j _ hj; rw [hcij, ite_eq_right hj.symm, zero_smul]
   · intro h; exact absurd (Finset.mem_univ _) h
 
 private theorem center_sum_val {E β : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
@@ -1692,16 +1710,16 @@ private theorem matCross_relComm_mem {I G : Type} [Group G] [Finite G]
         simp_rw [Finset.sum_mul, Finset.mul_sum, ← mul_assoc, mc_alg.1,
           mul_assoc (mcDiag i j 1), mc_alg.2.2.2.2.2.1, ← mul_assoc, mc_alg.1]
         rw [Finset.sum_eq_single j, Finset.sum_eq_single i]
-        · simp only [if_true, mul_one, one_mul, ← autG_props.2.1]
+        · simp only [ite_true, mul_one, one_mul, ← autG_props.2.1]
           have he : autG (p.1 * g j) y = autG (g i) y := by
             have hf := congrArg (autG (g i)) (((mem_fixVNA_iff H₀ y).mp hy).2 _ hok)
             have hg : g i * ((g i)⁻¹ * p.1 * g j) = p.1 * g j := by
               rw [← mul_assoc, ← mul_assoc, mul_inv_cancel, one_mul]
             rwa [← (autG_props (G := G)).2.1, hg] at hf
           rw [he]
-        · intro k _ hk; rw [if_neg hk, zero_mul]
+        · intro k _ hk; rw [ite_eq_right hk, zero_mul]
         · intro h; exact absurd (Finset.mem_univ _) h
-        · intro k _ hk; rw [if_neg hk.symm, zero_mul]
+        · intro k _ hk; rw [ite_eq_right hk.symm, zero_mul]
         · intro h; exact absurd (Finset.mem_univ _) h
       exact mem_comm_of_gen rfl (basis ⟨(i, j, p), hok⟩) fun _ ⟨y, hy, he⟩ => by
         subst he; exact ⟨hcb y hy, by
@@ -1775,15 +1793,15 @@ private theorem matCross_relComm_center_coeff {I G : Type} [Group G] [Finite G]
         mcSlice_sum] at hc
       rw [Finset.sum_eq_single t, Finset.sum_eq_zero] at hc
       · dsimp only [e0] at hc
-        rw [if_pos rfl, hsl_c, if_pos ⟨rfl, rfl, (one_mul _).symm⟩] at hc
+        rw [ite_eq_left rfl, hsl_c, ite_eq_left ⟨rfl, rfl, (one_mul _).symm⟩] at hc
         exact hsm_inj _ _ (hc.trans (zero_smul ℂ 1).symm)
       · intro s _; dsimp only [e0]; by_cases h : s.1.2.1 = t.1.1
-        · rw [if_pos h, hsl_c, if_neg (fun e => hne e.2.1.symm)]
-        · rw [if_neg h, smul_zero]; exact mcSlice_zero _ _ _
+        · rw [ite_eq_left h, hsl_c, ite_eq_right (fun e => hne e.2.1.symm)]
+        · rw [ite_eq_right h, smul_zero]; exact mcSlice_zero _ _ _
       · intro s _ hs; dsimp only [e0]; by_cases h : t.1.1 = s.1.1
-        · rw [if_pos h, hsl_c, if_neg (fun e => hs (Subtype.ext (Prod.ext h.symm
+        · rw [ite_eq_left h, hsl_c, ite_eq_right (fun e => hs (Subtype.ext (Prod.ext h.symm
             (Prod.ext e.2.1.symm ((one_mul s.1.2.2).symm.trans e.2.2.symm)))))]
-        · rw [if_neg h, smul_zero]; exact mcSlice_zero _ _ _
+        · rw [ite_eq_right h, smul_zero]; exact mcSlice_zero _ _ _
       · intro hm; exact absurd (Finset.mem_univ _) hm
   refine ⟨hdiag, fun i j p hi hj ⟨q, hq⟩ => ?_⟩
   let eq : {s : I × I × P // ok s.1 s.2.1 s.2.2} := ⟨(i, j, q), hq⟩
@@ -1791,23 +1809,145 @@ private theorem matCross_relComm_center_coeff {I G : Type} [Group G] [Finite G]
   simp_rw [Finset.mul_sum, Finset.sum_mul, mul_smul_comm, smul_mul_assoc, bmul, mcSlice_sum] at hc
   rw [Finset.sum_eq_single ⟨(j, j, p), hj⟩, Finset.sum_eq_single ⟨(i, i, p), hi⟩] at hc
   · dsimp only [eq] at hc
-    rw [if_pos rfl, if_pos rfl, hsl_c, hsl_c, if_pos ⟨rfl, rfl, rfl⟩,
-      if_pos ⟨rfl, rfl, (hPab p q).symm⟩] at hc
+    rw [ite_eq_left rfl, ite_eq_left rfl, hsl_c, hsl_c, ite_eq_left ⟨rfl, rfl, rfl⟩,
+      ite_eq_left ⟨rfl, rfl, (hPab p q).symm⟩] at hc
     exact hsm_inj _ _ hc.symm
   · intro s _ hs; by_cases hd : s.1.1 = s.1.2.1
     · dsimp only [eq]; by_cases h : s.1.2.1 = i
-      · rw [if_pos h, hsl_c, if_neg (fun e => hs (Subtype.ext (Prod.ext (hd.trans h)
+      · rw [ite_eq_left h, hsl_c, ite_eq_right (fun e => hs (Subtype.ext (Prod.ext (hd.trans h)
           (Prod.ext h (mul_left_cancel ((hPab q s.1.2.2).trans e.2.2.symm))))))]
-      · rw [if_neg h, smul_zero]; exact mcSlice_zero _ _ _
+      · rw [ite_eq_right h, smul_zero]; exact mcSlice_zero _ _ _
     · rw [hdiag s hd, zero_smul]; exact mcSlice_zero _ _ _
   · intro hm; exact absurd (Finset.mem_univ _) hm
   · intro s _ hs; by_cases hd : s.1.1 = s.1.2.1
     · dsimp only [eq]; by_cases h : j = s.1.1
-      · rw [if_pos h, hsl_c, if_neg (fun e => hs (Subtype.ext (Prod.ext h.symm
+      · rw [ite_eq_left h, hsl_c, ite_eq_right (fun e => hs (Subtype.ext (Prod.ext h.symm
           (Prod.ext e.2.1.symm (mul_left_cancel e.2.2.symm)))))]
-      · rw [if_neg h, smul_zero]; exact mcSlice_zero _ _ _
+      · rw [ite_eq_right h, smul_zero]; exact mcSlice_zero _ _ _
     · rw [hdiag s hd, zero_smul]; exact mcSlice_zero _ _ _
   · intro hm; exact absurd (Finset.mem_univ _) hm
+
+private theorem matCross_relComm_cb_comm {I G : Type} [Group G]
+    (H₀ P : Subgroup G) [Fintype I] [Fintype P] [DecidableEq I] [DecidableEq P] [Nonempty I]
+    (hPab : ∀ p q : P, p * q = q * p) (g : I → G)
+    (hs : Setoid I) (hhs : ∀ i j, hs.r i j ↔ ∃ p : P, (g i)⁻¹ * p.1 * g j ∈ H₀)
+    [Fintype {t : I × I × P // (g t.1)⁻¹ * t.2.2.1 * g t.2.1 ∈ H₀}]
+    (qp : {qp : Quotient hs × P //
+      ∀ i : I, @Quotient.mk' I hs i = qp.1 → (g i)⁻¹ * qp.2.1 * g i ∈ H₀})
+    (cf : {t : I × I × P // (g t.1)⁻¹ * t.2.2.1 * g t.2.1 ∈ H₀} → ℂ)
+    (hcf1 : ∀ t, t.1.1 = t.1.2.1 ∧ @Quotient.mk' I hs t.1.1 = qp.1.1 ∧ t.1.2.2 = qp.1.2 →
+      cf t = 1)
+    (hcf0 : ∀ t, ¬(t.1.1 = t.1.2.1 ∧ @Quotient.mk' I hs t.1.1 = qp.1.1 ∧ t.1.2.2 = qp.1.2) →
+      cf t = 0)
+    (s : {t : I × I × P // (g t.1)⁻¹ * t.2.2.1 * g t.2.1 ∈ H₀}) :
+    let basis (t : {t : I × I × P // (g t.1)⁻¹ * t.2.2.1 * g t.2.1 ∈ H₀}) :
+        HMC I P →L[ℂ] HMC I P :=
+      mcDiag t.1.1 t.1.2.1 1 * mcGrp t.1.2.2
+    basis s * (∑ t, cf t • basis t) = (∑ t, cf t • basis t) * basis s := by
+  classical
+  intro basis
+  have bmul : ∀ t₁ t₂ : {t : I × I × P // (g t.1)⁻¹ * t.2.2.1 * g t.2.1 ∈ H₀},
+      basis t₁ * basis t₂ = if t₁.1.2.1 = t₂.1.1 then
+        mcDiag t₁.1.1 t₂.1.2.1 1 * mcGrp (t₁.1.2.2 * t₂.1.2.2) else 0 := fun t₁ t₂ => by
+    dsimp [basis]; simp only [mul_assoc]; rw [← mul_assoc (mcGrp _), mc_alg.2.2.2.2.2.1,
+      autG_props.2.2.2.2, mul_assoc (mcDiag _ _ 1), mc_alg.2.2.1, ← mul_assoc, mc_alg.1, mul_one]
+    split_ifs <;> simp
+  have hrel : @Quotient.mk' I hs s.1.1 = @Quotient.mk' I hs s.1.2.1 :=
+    Quotient.sound ((hhs _ _).mpr ⟨s.1.2.2, s.2⟩)
+  simp_rw [Finset.mul_sum, Finset.sum_mul, mul_smul_comm, smul_mul_assoc, bmul]
+  by_cases hq : @Quotient.mk' I hs s.1.1 = qp.1.1
+  · have hq2 : @Quotient.mk' I hs s.1.2.1 = qp.1.1 := hrel.symm.trans hq
+    rw [Finset.sum_eq_single ⟨(s.1.2.1, s.1.2.1, qp.1.2), qp.2 _ hq2⟩,
+        Finset.sum_eq_single ⟨(s.1.1, s.1.1, qp.1.2), qp.2 _ hq⟩]
+    · rw [hcf1 ⟨(s.1.2.1, s.1.2.1, qp.1.2), qp.2 _ hq2⟩ ⟨rfl, hq2, rfl⟩,
+        hcf1 ⟨(s.1.1, s.1.1, qp.1.2), qp.2 _ hq⟩ ⟨rfl, hq, rfl⟩,
+        one_smul, one_smul, ite_eq_left rfl, ite_eq_left rfl, hPab]
+    · intro t _ ht; by_cases h1 : t.1.1 = t.1.2.1 ∧
+        @Quotient.mk' I hs t.1.1 = qp.1.1 ∧ t.1.2.2 = qp.1.2
+      · rw [hcf1 t h1, one_smul, ite_eq_right fun h2 => ht (Subtype.ext
+          (Prod.ext (h1.1.trans h2) (Prod.ext h2 h1.2.2)))]
+      · rw [hcf0 t h1, zero_smul]
+    · intro hm; exact absurd (Finset.mem_univ _) hm
+    · intro t _ ht; by_cases h1 : t.1.1 = t.1.2.1 ∧
+        @Quotient.mk' I hs t.1.1 = qp.1.1 ∧ t.1.2.2 = qp.1.2
+      · rw [hcf1 t h1, one_smul, ite_eq_right fun h2 => ht (Subtype.ext
+          (Prod.ext h2.symm (Prod.ext (h1.1.symm.trans h2.symm) h1.2.2)))]
+      · rw [hcf0 t h1, zero_smul]
+    · intro hm; exact absurd (Finset.mem_univ _) hm
+  · have hq2 : @Quotient.mk' I hs s.1.2.1 ≠ qp.1.1 := fun e => hq (hrel.trans e)
+    rw [Finset.sum_eq_zero fun t _ => by
+        by_cases h1 : t.1.1 = t.1.2.1 ∧ @Quotient.mk' I hs t.1.1 = qp.1.1 ∧
+            t.1.2.2 = qp.1.2
+        · rw [hcf1 t h1, one_smul, ite_eq_right fun h2 => hq2 (by rw [h2]; exact h1.2.1)]
+        · rw [hcf0 t h1, zero_smul],
+      Finset.sum_eq_zero fun t _ => by
+        by_cases h1 : t.1.1 = t.1.2.1 ∧ @Quotient.mk' I hs t.1.1 = qp.1.1 ∧
+            t.1.2.2 = qp.1.2
+        · rw [hcf1 t h1, one_smul,
+            ite_eq_right fun h2 => hq (by rw [← h2, ← h1.1]; exact h1.2.1)]
+        · rw [hcf0 t h1, zero_smul]]
+
+private theorem matCross_relComm_center_span {I G : Type} [Group G]
+    (H₀ P : Subgroup G) [Fintype I] [Fintype P] [DecidableEq I] [DecidableEq P] [Nonempty I]
+    (hPab : ∀ p q : P, p * q = q * p) (g : I → G)
+    (hs : Setoid I) (hhs : ∀ i j, hs.r i j ↔ ∃ p : P, (g i)⁻¹ * p.1 * g j ∈ H₀)
+    [Fintype {t : I × I × P // (g t.1)⁻¹ * t.2.2.1 * g t.2.1 ∈ H₀}]
+    [Fintype {qp : Quotient hs × P //
+      ∀ i : I, @Quotient.mk' I hs i = qp.1 → (g i)⁻¹ * qp.2.1 * g i ∈ H₀}]
+    (cf : {qp : Quotient hs × P //
+      ∀ i : I, @Quotient.mk' I hs i = qp.1 → (g i)⁻¹ * qp.2.1 * g i ∈ H₀} →
+      {t : I × I × P // (g t.1)⁻¹ * t.2.2.1 * g t.2.1 ∈ H₀} → ℂ)
+    (hcf1 : ∀ qp t, t.1.1 = t.1.2.1 ∧ @Quotient.mk' I hs t.1.1 = qp.1.1 ∧ t.1.2.2 = qp.1.2 →
+      cf qp t = 1)
+    (hcf0 : ∀ qp t, ¬(t.1.1 = t.1.2.1 ∧ @Quotient.mk' I hs t.1.1 = qp.1.1 ∧ t.1.2.2 = qp.1.2) →
+      cf qp t = 0)
+    (c : {t : I × I × P // (g t.1)⁻¹ * t.2.2.1 * g t.2.1 ∈ H₀} → ℂ)
+    (hdiag : ∀ t, t.1.1 ≠ t.1.2.1 → c t = 0)
+    (hceq : ∀ i j p (hi : (g i)⁻¹ * p.1 * g i ∈ H₀) (hj : (g j)⁻¹ * p.1 * g j ∈ H₀),
+      (∃ q : P, (g i)⁻¹ * q.1 * g j ∈ H₀) → c ⟨(i, i, p), hi⟩ = c ⟨(j, j, p), hj⟩) :
+    let ok (i j : I) (p : P) : Prop := (g i)⁻¹ * p.1 * g j ∈ H₀
+    let basis (t : {t : I × I × P // ok t.1 t.2.1 t.2.2}) : HMC I P →L[ℂ] HMC I P :=
+      mcDiag t.1.1 t.1.2.1 1 * mcGrp t.1.2.2
+    ∃ α : {qp : Quotient hs × P // ∀ i : I, @Quotient.mk' I hs i = qp.1 → ok i i qp.2} → ℂ,
+      ∑ t, c t • basis t =
+      ∑ qp : {qp : Quotient hs × P // ∀ i : I, @Quotient.mk' I hs i = qp.1 → ok i i qp.2},
+        α qp • ∑ t, cf qp t • basis t := by
+  intro ok basis
+  let Idx := {qp : Quotient hs × P // ∀ i : I, @Quotient.mk' I hs i = qp.1 → ok i i qp.2}
+  have hok_inv : ∀ i j p, (∃ q : P, (g i)⁻¹ * q.1 * g j ∈ H₀) → ok i i p → ok j j p :=
+    fun i j p ⟨q, hq⟩ hi => by
+      dsimp only [ok] at hi ⊢
+      have hm := H₀.mul_mem (H₀.mul_mem (H₀.inv_mem hq) hi) hq
+      have e1 : p.1 * (q.1 * g j) = q.1 * (p.1 * g j) := by
+        rw [← mul_assoc, show p.1 * q.1 = q.1 * p.1 from congrArg Subtype.val (hPab p q),
+          mul_assoc]
+      have hg : ((g i)⁻¹ * q.1 * g j)⁻¹ * ((g i)⁻¹ * p.1 * g i) * ((g i)⁻¹ * q.1 * g j) =
+          (g j)⁻¹ * p.1 * g j := by
+        simp only [mul_inv_rev, inv_inv, mul_assoc]
+        rw [mul_inv_cancel_left (g i), mul_inv_cancel_left (g i), e1, inv_mul_cancel_left]
+      rwa [hg] at hm
+  let α : Idx → ℂ := fun qp =>
+    c ⟨((Quotient.exists_rep qp.1.1).choose, (Quotient.exists_rep qp.1.1).choose, qp.1.2),
+      qp.2 _ (Quotient.exists_rep qp.1.1).choose_spec⟩
+  have hsc_eq : ∀ t, ∑ qp : Idx, α qp * cf qp t = c t := fun t => by
+    by_cases hd : t.1.1 = t.1.2.1
+    · have hqp : ∀ i, @Quotient.mk' I hs i = @Quotient.mk' I hs t.1.1 → ok i i t.1.2.2 :=
+        fun i hi => hok_inv t.1.1 i t.1.2.2 ((hhs _ _).mp (Quotient.exact hi.symm)) (hd ▸ t.2)
+      let qp0 : Idx := ⟨(@Quotient.mk' I hs t.1.1, t.1.2.2), hqp⟩
+      rw [Finset.sum_eq_single qp0]
+      · rw [hcf1 qp0 t ⟨hd, rfl, rfl⟩, mul_one]
+        have hch := (Quotient.exists_rep (@Quotient.mk' I hs t.1.1)).choose_spec
+        exact (hceq _ t.1.1 t.1.2.2 _ (hd ▸ t.2) ((hhs _ _).mp (Quotient.exact hch))).trans
+          (congrArg c (Subtype.ext (Prod.ext rfl (Prod.ext hd rfl))))
+      · intro qp _ hne
+        rw [hcf0 qp t fun h => hne (Subtype.ext (Prod.ext h.2.1.symm h.2.2.symm)), mul_zero]
+      · intro hm; exact absurd (Finset.mem_univ _) hm
+    · rw [hdiag t hd]; exact Finset.sum_eq_zero fun qp _ => by
+        rw [hcf0 qp t fun h => hd h.1, mul_zero]
+  exact ⟨α, (Finset.sum_congr rfl fun t _ => by rw [← hsc_eq t, Finset.sum_smul]).trans
+    (Finset.sum_comm.trans (Finset.sum_congr rfl fun qp _ =>
+      (Finset.sum_congr rfl fun t _ => mul_smul (α qp) (cf qp t) (basis t)).trans
+        Finset.smul_sum.symm))⟩
 
 private theorem matCross_relComm_centerDim {I G : Type} [Group G] [Finite G]
     (H₀ P : Subgroup G) [Fintype I] [Fintype P] [DecidableEq I] [DecidableEq P] [Nonempty I]
@@ -1844,14 +1984,14 @@ private theorem matCross_relComm_centerDim {I G : Type} [Group G] [Finite G]
     have : mcSlice (∑ t, c t • basis t) i j p = ∑ t, c t • mcSlice (basis t) i j p := by
       rw [mcSlice_sum]; exact Finset.sum_congr rfl fun _ _ => by simp [mcSlice, autG]
     rw [this]; by_cases h : ok i j p
-    · rw [dif_pos h, Finset.sum_eq_single ⟨(i, j, p), h⟩]
+    · rw [dite_eq_left h, Finset.sum_eq_single ⟨(i, j, p), h⟩]
       · simp [basis, mcSlice_eval.1]
-      · intro t _ ht; dsimp only [basis]; rw [mcSlice_eval.1, if_neg (fun e => ht (Subtype.ext
+      · intro t _ ht; dsimp only [basis]; rw [mcSlice_eval.1, ite_eq_right (fun e => ht (Subtype.ext
           (Prod.ext e.1.symm (Prod.ext e.2.1.symm e.2.2.symm)))), smul_zero]
       · intro hm; exact absurd (Finset.mem_univ _) hm
-    · rw [dif_neg h, zero_smul]; refine Finset.sum_eq_zero fun t _ => ?_
+    · rw [dite_eq_right h, zero_smul]; refine Finset.sum_eq_zero fun t _ => ?_
       dsimp only [basis]; rw [mcSlice_eval.1,
-        if_neg (fun e => h (by rcases e with ⟨rfl, rfl, rfl⟩; exact t.2)), smul_zero]
+        ite_eq_right (fun e => h (by rcases e with ⟨rfl, rfl, rfl⟩; exact t.2)), smul_zero]
   let hs : Setoid I :=
     { r := rel
       iseqv := ⟨fun i => ⟨1, by simp [H₀.one_mem]⟩,
@@ -1879,12 +2019,6 @@ private theorem matCross_relComm_centerDim {I G : Type} [Group G] [Finite G]
   · let C := Subalgebra.center ℂ A.toStarSubalgebra.toSubalgebra
     let Idx := {qp : Quotient hs × P //
       ∀ i : I, @Quotient.mk' I hs i = qp.1 → ok i i qp.2}
-    let bmul : ∀ t₁ t₂ : {t : I × I × P // ok t.1 t.2.1 t.2.2},
-        basis t₁ * basis t₂ = if t₁.1.2.1 = t₂.1.1 then
-          mcDiag t₁.1.1 t₂.1.2.1 1 * mcGrp (t₁.1.2.2 * t₂.1.2.2) else 0 := fun t₁ t₂ => by
-      dsimp [basis]; simp only [mul_assoc]; rw [← mul_assoc (mcGrp _), mc_alg.2.2.2.2.2.1,
-        autG_props.2.2.2.2, mul_assoc (mcDiag _ _ 1), mc_alg.2.2.1, ← mul_assoc, mc_alg.1, mul_one]
-      split_ifs <;> simp
     let cb : Idx → C := fun qp =>
       ⟨⟨∑ t : {t : I × I × P // ok t.1 t.2.1 t.2.2},
           (if t.1.1 = t.1.2.1 ∧ @Quotient.mk' I hs t.1.1 = qp.1.1 ∧ t.1.2.2 = qp.1.2
@@ -1892,101 +2026,37 @@ private theorem matCross_relComm_centerDim {I G : Type} [Group G] [Finite G]
         Subalgebra.mem_center_iff.mpr fun ⟨W, hWA⟩ => Subtype.ext (by
           obtain ⟨c, rfl⟩ := (hmemA W).mp hWA
           change (∑ s, c s • basis s) * _ = _ * ∑ s, c s • basis s
-          have hone : ∀ s : {t : I × I × P // ok t.1 t.2.1 t.2.2},
-              basis s * (∑ t, (if t.1.1 = t.1.2.1 ∧ @Quotient.mk' I hs t.1.1 = qp.1.1 ∧
-                t.1.2.2 = qp.1.2 then (1 : ℂ) else 0) • basis t) =
-              (∑ t, (if t.1.1 = t.1.2.1 ∧ @Quotient.mk' I hs t.1.1 = qp.1.1 ∧
-                t.1.2.2 = qp.1.2 then (1 : ℂ) else 0) • basis t) * basis s := fun s => by
-            have hrel : @Quotient.mk' I hs s.1.1 = @Quotient.mk' I hs s.1.2.1 :=
-              Quotient.sound ⟨s.1.2.2, s.2⟩
-            simp_rw [Finset.mul_sum, Finset.sum_mul, mul_smul_comm, smul_mul_assoc, bmul]
-            by_cases hq : @Quotient.mk' I hs s.1.1 = qp.1.1
-            · have hq2 : @Quotient.mk' I hs s.1.2.1 = qp.1.1 := hrel.symm.trans hq
-              rw [Finset.sum_eq_single ⟨(s.1.2.1, s.1.2.1, qp.1.2), qp.2 _ hq2⟩,
-                  Finset.sum_eq_single ⟨(s.1.1, s.1.1, qp.1.2), qp.2 _ hq⟩]
-              · simp [hq, hq2, hPab]
-              · intro t _ ht; by_cases h1 : t.1.1 = t.1.2.1 ∧
-                  @Quotient.mk' I hs t.1.1 = qp.1.1 ∧ t.1.2.2 = qp.1.2
-                · rw [if_pos h1, one_smul, if_neg fun h2 => ht (Subtype.ext
-                    (Prod.ext (h1.1.trans h2) (Prod.ext h2 h1.2.2)))]
-                · rw [if_neg h1, zero_smul]
-              · intro hm; exact absurd (Finset.mem_univ _) hm
-              · intro t _ ht; by_cases h1 : t.1.1 = t.1.2.1 ∧
-                  @Quotient.mk' I hs t.1.1 = qp.1.1 ∧ t.1.2.2 = qp.1.2
-                · rw [if_pos h1, one_smul, if_neg fun h2 => ht (Subtype.ext
-                    (Prod.ext h2.symm (Prod.ext (h1.1.symm.trans h2.symm) h1.2.2)))]
-                · rw [if_neg h1, zero_smul]
-              · intro hm; exact absurd (Finset.mem_univ _) hm
-            · have hq2 : @Quotient.mk' I hs s.1.2.1 ≠ qp.1.1 := fun e => hq (hrel.trans e)
-              rw [Finset.sum_eq_zero fun t _ => by
-                  by_cases h1 : t.1.1 = t.1.2.1 ∧ @Quotient.mk' I hs t.1.1 = qp.1.1 ∧
-                      t.1.2.2 = qp.1.2
-                  · rw [if_pos h1, one_smul, if_neg fun h2 => hq2 (by rw [h2]; exact h1.2.1)]
-                  · rw [if_neg h1, zero_smul],
-                Finset.sum_eq_zero fun t _ => by
-                  by_cases h1 : t.1.1 = t.1.2.1 ∧ @Quotient.mk' I hs t.1.1 = qp.1.1 ∧
-                      t.1.2.2 = qp.1.2
-                  · rw [if_pos h1, one_smul,
-                      if_neg fun h2 => hq (by rw [← h2, ← h1.1]; exact h1.2.1)]
-                  · rw [if_neg h1, zero_smul]]
           rw [Finset.sum_mul, Finset.mul_sum]
           exact Finset.sum_congr rfl fun s _ => by
-            rw [smul_mul_assoc, mul_smul_comm, hone s])⟩
+            rw [smul_mul_assoc, mul_smul_comm,
+              matCross_relComm_cb_comm H₀ P hPab g hs (fun _ _ => Iff.rfl) qp _
+                (fun _ h => ite_eq_left h) (fun _ h => ite_eq_right h) s])⟩
     refine (center_finrank_eq cb (fun α hα qp => ?_) (fun ⟨⟨Z, hZA⟩, hZC⟩ => ?_)).trans
       (by congr 1; exact Subsingleton.elim _ _)
     · obtain ⟨i, hi⟩ := Quotient.exists_rep qp.1.1
       have h := congrArg (fun W => mcSlice W i i qp.1.2) hα
       have hcb_sl : ∀ r : Idx, mcSlice (cb r).1.1 i i qp.1.2 =
           if r = qp then 1 else 0 := fun r => by
-        dsimp only [cb]; rw [hcoeff, dif_pos (qp.2 i hi)]
+        dsimp only [cb]; rw [hcoeff, dite_eq_left (qp.2 i hi)]
         by_cases hr : r = qp
-        · subst hr; rw [if_pos ⟨rfl, hi, rfl⟩, if_pos rfl, one_smul]
-        · rw [if_neg hr, if_neg fun h2 => hr (Subtype.ext
+        · subst hr; rw [ite_eq_left ⟨rfl, hi, rfl⟩, ite_eq_left rfl, one_smul]
+        · rw [ite_eq_right hr, ite_eq_right fun h2 => hr (Subtype.ext
             (Prod.ext (h2.2.1.symm.trans hi) h2.2.2.symm)), zero_smul]
       rw [mcSlice_sum, mcSlice_zero, Finset.sum_eq_single qp] at h
-      · rw [mcSlice_smul, hcb_sl qp, if_pos rfl] at h
+      · rw [mcSlice_smul, hcb_sl qp, ite_eq_left rfl] at h
         exact (smul_eq_zero.mp h).resolve_right h1ne
-      · intro r _ hr; rw [mcSlice_smul, hcb_sl r, if_neg hr, smul_zero]
+      · intro r _ hr; rw [mcSlice_smul, hcb_sl r, ite_eq_right hr, smul_zero]
       · intro hm; exact absurd (Finset.mem_univ _) hm
     · obtain ⟨c, rfl⟩ := (hmemA Z).mp hZA
       obtain ⟨hdiag, hceq⟩ := matCross_relComm_center_coeff H₀ P hPab g c fun s₀ =>
         congrArg Subtype.val ((Subalgebra.mem_center_iff.mp hZC)
-          ⟨basis s₀, (hmemA _).mpr ⟨fun s => if s = s₀ then 1 else 0, by simp⟩⟩)
-      have hok_inv : ∀ i j p, rel i j → ok i i p → ok j j p := fun i j p ⟨q, hq⟩ hi => by
-        dsimp only [ok] at hi ⊢
-        have hm := H₀.mul_mem (H₀.mul_mem (H₀.inv_mem hq) hi) hq
-        have e1 : p.1 * (q.1 * g j) = q.1 * (p.1 * g j) := by
-          rw [← mul_assoc, show p.1 * q.1 = q.1 * p.1 from congrArg Subtype.val (hPab p q),
-            mul_assoc]
-        have hg : ((g i)⁻¹ * q.1 * g j)⁻¹ * ((g i)⁻¹ * p.1 * g i) * ((g i)⁻¹ * q.1 * g j) =
-            (g j)⁻¹ * p.1 * g j := by
-          simp only [mul_inv_rev, inv_inv, mul_assoc]
-          rw [mul_inv_cancel_left (g i), mul_inv_cancel_left (g i), e1, inv_mul_cancel_left]
-        rwa [hg] at hm
-      let α : Idx → ℂ := fun qp =>
-        c ⟨((Quotient.exists_rep qp.1.1).choose, (Quotient.exists_rep qp.1.1).choose, qp.1.2),
-          qp.2 _ (Quotient.exists_rep qp.1.1).choose_spec⟩
-      let cf (qp : Idx) (t : {t : I × I × P // ok t.1 t.2.1 t.2.2}) : ℂ :=
-        if t.1.1 = t.1.2.1 ∧ @Quotient.mk' I hs t.1.1 = qp.1.1 ∧ t.1.2.2 = qp.1.2 then 1 else 0
-      have hsc_eq : ∀ t, ∑ qp : Idx, α qp * cf qp t = c t := fun t => by
-        by_cases hd : t.1.1 = t.1.2.1
-        · have hqp : ∀ i, @Quotient.mk' I hs i = @Quotient.mk' I hs t.1.1 → ok i i t.1.2.2 :=
-            fun i hi => hok_inv t.1.1 i t.1.2.2 (Quotient.exact hi.symm) (hd ▸ t.2)
-          let qp0 : Idx := ⟨(@Quotient.mk' I hs t.1.1, t.1.2.2), hqp⟩
-          rw [Finset.sum_eq_single qp0]
-          · dsimp only [cf, qp0]; rw [if_pos ⟨hd, rfl, rfl⟩, mul_one]
-            have hch := (Quotient.exists_rep (@Quotient.mk' I hs t.1.1)).choose_spec
-            exact (hceq _ t.1.1 t.1.2.2 _ (hd ▸ t.2) (Quotient.exact hch)).trans
-              (congrArg c (Subtype.ext (Prod.ext rfl (Prod.ext hd rfl))))
-          · intro qp _ hne; dsimp only [cf]
-            rw [if_neg fun ⟨_, h1, h2⟩ => hne (Subtype.ext (Prod.ext h1.symm h2.symm)), mul_zero]
-          · intro hm; exact absurd (Finset.mem_univ _) hm
-        · rw [hdiag t hd]; exact Finset.sum_eq_zero fun _ _ => by
-            dsimp only [cf]; rw [if_neg fun h => hd h.1, mul_zero]
-      exact ⟨α, (Finset.sum_congr rfl fun t _ => by rw [← hsc_eq t, Finset.sum_smul]).trans
-        (Finset.sum_comm.trans (Finset.sum_congr rfl fun qp _ =>
-          (Finset.sum_congr rfl fun t _ => mul_smul (α qp) (cf qp t) (basis t)).trans
-            Finset.smul_sum.symm))⟩
+          ⟨basis s₀, (hmemA _).mpr ⟨fun s => if s = s₀ then 1 else 0, by
+            rw [Finset.sum_eq_single s₀
+              (fun s _ hne => by dsimp only; rw [ite_eq_right hne, zero_smul])
+              (fun hm => absurd (Finset.mem_univ _) hm)]
+            dsimp only; rw [ite_eq_left rfl, one_smul]⟩⟩)
+      exact matCross_relComm_center_span H₀ P hPab g hs (fun _ _ => Iff.rfl) _
+        (fun _ _ h => ite_eq_left h) (fun _ _ h => ite_eq_right h) c hdiag hceq
 
 private noncomputable def stepHom {G : Type} [Group G] [Fintype G] [DecidableEq G]
     {I : Type} [Fintype I] [DecidableEq I] [Nonempty I] (P Q : Subgroup G) [Fintype P] [Fintype Q] :
@@ -2047,13 +2117,13 @@ private noncomputable def stepHom {G : Type} [Group G] [Fintype G] [DecidableEq 
           (autG q₁.1 (x₁ * autG p₁.1 x₂)) else 0 := fun i₁ j₁ p₁ x₁ i₂ j₂ p₂ x₂ => by
       simp_rw [Finset.sum_mul, Finset.mul_sum, mc_alg.1]
       by_cases h : j₁ = i₂
-      · subst h; rw [if_pos rfl]; refine Finset.sum_congr rfl fun q₁ _ => ?_
+      · subst h; rw [ite_eq_left rfl]; refine Finset.sum_congr rfl fun q₁ _ => ?_
         rw [Finset.sum_eq_single (q₁ * p₁)]
         · simp [mul_assoc, autG_props.2.2.1, autG_props.2.1]
-        · intro q₂ _ hq; rw [if_neg (by simp [hq.symm])]
+        · intro q₂ _ hq; rw [ite_eq_right (by simp [hq.symm])]
         · intro hm; exact absurd (Finset.mem_univ _) hm
-      · rw [if_neg h]; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ =>
-          if_neg (by simp [h])
+      · rw [ite_eq_right h]; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ =>
+          ite_eq_right (by simp [h])
     have hd_sum : ∀ {α : Type} (a b : I × P) (s : Finset α) (f : α → HG G →L[ℂ] HG G),
         mcDiag (I := I × P) (P := Q) a b (∑ x ∈ s, f x) = ∑ x ∈ s, mcDiag a b (f x) :=
       fun _ _ _ _ => by
@@ -2093,7 +2163,7 @@ private noncomputable def stepHom {G : Type} [Group G] [Fintype G] [DecidableEq 
         rw [inv_mul_cancel_left]).trans (Equiv.sum_comp (Equiv.mulLeft p)
           fun r => B i l r (mcSlice X.1 i j p * autG p.1 (mcSlice Y.1 j l (p⁻¹ * r))))
     · intro k _ hk; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ =>
-        if_neg hk.symm
+        ite_eq_right hk.symm
     · intro hm; exact absurd (Finset.mem_univ _) hm)
   map_star' Z := Subtype.ext (by
     change ∑ i : I, _ = star (∑ i : I, _)
@@ -2106,13 +2176,13 @@ private noncomputable def stepHom {G : Type} [Group G] [Fintype G] [DecidableEq 
         Finset.sum_congr rfl fun q _ => (mcSlice_eval (G := G) (I := I) (P :=
           P)).1 s r _ q⁻¹ i j p).trans (by
       rw [Finset.sum_eq_single j, Finset.sum_eq_single i, Finset.sum_eq_single p⁻¹]
-      · rw [if_pos ⟨rfl, rfl, (inv_inv p).symm⟩, inv_inv]
-      · intro r _ hr; exact if_neg fun e => hr (inv_eq_iff_eq_inv.mp e.2.2.symm)
+      · rw [ite_eq_left ⟨rfl, rfl, (inv_inv p).symm⟩, inv_inv]
+      · intro r _ hr; exact ite_eq_right fun e => hr (inv_eq_iff_eq_inv.mp e.2.2.symm)
       · intro hm; exact absurd (Finset.mem_univ _) hm
-      · intro k _ hk; exact Finset.sum_eq_zero fun _ _ => if_neg (by simp [hk.symm])
+      · intro k _ hk; exact Finset.sum_eq_zero fun _ _ => ite_eq_right (by simp [hk.symm])
       · intro hm; exact absurd (Finset.mem_univ _) hm
       · intro k _ hk; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ =>
-          if_neg (by simp [hk.symm])
+          ite_eq_right (by simp [hk.symm])
       · intro hm; exact absurd (Finset.mem_univ _) hm)
     have hap := autG_props (G := G)
     simp_rw [star_sum, (mc_alg (G := G) (I := I × P) (P := Q)).2.1]
@@ -2152,16 +2222,16 @@ private theorem mcSlice_stepHom {G : Type} [Group G] [Fintype G] [DecidableEq G]
   rw [Finset.sum_eq_single a.1, Finset.sum_eq_single b.1,
       Finset.sum_eq_single (a.2⁻¹ * b.2), Finset.sum_eq_single a.2]
   · by_cases hr : r = 1 <;> simp [hr]
-  · intro q _ hq; exact if_neg fun e => hq (Prod.mk.inj e.1).2.symm
+  · intro q _ hq; exact ite_eq_right fun e => hq (Prod.mk.inj e.1).2.symm
   · intro hm; exact absurd (Finset.mem_univ _) hm
-  · intro p _ hp; exact Finset.sum_eq_zero fun q _ => if_neg fun e => hp (by
+  · intro p _ hp; exact Finset.sum_eq_zero fun q _ => ite_eq_right fun e => hp (by
       rw [(Prod.mk.inj e.1).2, (Prod.mk.inj e.2.1).2, inv_mul_cancel_left])
   · intro hm; exact absurd (Finset.mem_univ _) hm
   · intro j _ hj; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ =>
-      if_neg fun e => hj (Prod.mk.inj e.2.1).1.symm
+      ite_eq_right fun e => hj (Prod.mk.inj e.2.1).1.symm
   · intro hm; exact absurd (Finset.mem_univ _) hm
   · intro i _ hi; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ =>
-      Finset.sum_eq_zero fun _ _ => if_neg fun e => hi (Prod.mk.inj e.1).1.symm
+      Finset.sum_eq_zero fun _ _ => ite_eq_right fun e => hi (Prod.mk.inj e.1).1.symm
   · intro hm; exact absurd (Finset.mem_univ _) hm
 
 private theorem stepHom_basis {G : Type} [Group G] [Fintype G] [DecidableEq G]
@@ -2199,7 +2269,7 @@ private theorem stepHom_trace {G : Type} [Group G] [Fintype G] [DecidableEq G]
           ⟨autG q.1 (mcSlice Z.1 i i 1), autG_mem_grpVNA _ ((matCross_decomp Z.2).1 i i 1)⟩ :=
         Subtype.ext (by
           change mcSlice (stepHom P Q Z).1 (i, q) (i, q) 1 = autG q.1 (mcSlice Z.1 i i 1)
-          rw [mcSlice_stepHom, if_pos rfl, inv_mul_cancel])
+          rw [mcSlice_stepHom, ite_eq_left rfl, inv_mul_cancel])
       rw [he]; exact grpTrace_autG q.1 ⟨mcSlice Z.1 i i 1, (matCross_decomp Z.2).1 i i 1⟩
     simp_rw [h1]; rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   simp_rw [hrow, ← Finset.mul_sum]
@@ -2310,12 +2380,12 @@ private theorem mcSlice_mk_sum {G I : Type} [Group G] [Finite G] [DecidableEq G]
   have _ := hf
   rw [Finset.sum_eq_single i, Finset.sum_eq_single j, Finset.sum_eq_single p]
   · simp
-  · intro p' _ hp; exact if_neg fun e => hp e.2.2.symm
+  · intro p' _ hp; exact ite_eq_right fun e => hp e.2.2.symm
   · intro hm; exact absurd (Finset.mem_univ _) hm
-  · intro j' _ hj; exact Finset.sum_eq_zero fun _ _ => if_neg fun e => hj e.2.1.symm
+  · intro j' _ hj; exact Finset.sum_eq_zero fun _ _ => ite_eq_right fun e => hj e.2.1.symm
   · intro hm; exact absurd (Finset.mem_univ _) hm
   · intro i' _ hi; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ =>
-      if_neg fun e => hi e.1.symm
+      ite_eq_right fun e => hi e.1.symm
   · intro hm; exact absurd (Finset.mem_univ _) hm
 
 private theorem mcSlice_tendsto_of_L2 {G J : Type} [Group G] [Finite G] [DecidableEq G]
@@ -2374,7 +2444,7 @@ private theorem stepHom_surj {G I : Type} [Group G] [Fintype G] [DecidableEq G]
                        exact (grpVNA G).zero_mem])
     ((matCross_decomp (hle W.2)).1 a b r)) (sub_eq_zero.mpr ?_))
   by_cases hr : r = 1
-  · subst hr; rw [if_pos rfl, mcSlice_mk_sum P
+  · subst hr; rw [ite_eq_left rfl, mcSlice_mk_sum P
       (fun i j p => mcSlice W.1 (i, 1) (j, p) 1)
       (fun i j p => (matCross_decomp (hle W.2)).1 _ _ _) a.1 b.1 (a.2⁻¹ * b.2)]
     have had1 : ∀ g (x : HG G →L[ℂ] HG G), autG g x (d1G G) = uAct g (x (d1G G)) := fun g x => by
@@ -2385,12 +2455,12 @@ private theorem stepHom_surj {G I : Type} [Group G] [Fintype G] [DecidableEq G]
     have heq : ∀ n, mcSlice (stepHom P Q (seq n)).1 a b 1 (d1G G) =
         uAct a.2.1 (mcSlice (stepHom P Q (seq n)).1 (a.1, 1) (b.1, a.2⁻¹ * b.2) 1 (d1G G)) :=
       fun n => by
-        rw [mcSlice_stepHom, if_pos rfl, mcSlice_stepHom, if_pos rfl, Subgroup.coe_one,
+        rw [mcSlice_stepHom, ite_eq_left rfl, mcSlice_stepHom, ite_eq_left rfl, Subgroup.coe_one,
           autG_props.1, inv_one, one_mul, had1]
     exact (had1 a.2.1 _).trans (tendsto_nhds_unique l1 (l2.congr fun n => (heq n).symm)).symm
-  · rw [if_neg hr]; change (0 : HG G) = mcSlice W.1 a b r (d1G G)
+  · rw [ite_eq_right hr]; change (0 : HG G) = mcSlice W.1 a b r (d1G G)
     exact (tendsto_nhds_unique (hsl_lim a b r)
-      (tendsto_const_nhds.congr fun _ => by rw [mcSlice_stepHom, if_neg hr, zero_apply])).symm
+      (tendsto_const_nhds.congr fun _ => by rw [mcSlice_stepHom, ite_eq_right hr, zero_apply])).symm
 
 private theorem stepHom_equiv {G : Type} [Group G] [Fintype G] [DecidableEq G]
     {I : Type} [Fintype I] [DecidableEq I] [Nonempty I] (P Q : Subgroup G) [Fintype P] [Fintype Q] :
@@ -2570,7 +2640,8 @@ private noncomputable def diagStarSubalg {G I : Type} [Group G] [Fintype G] [Dec
     refine ⟨a * b, S.mul_mem ha hb, ?_⟩
     simp_rw [Finset.sum_mul, Finset.mul_sum, (mc_alg (I := I) (P := P)).1, autG_props.2.2.1]
     exact Finset.sum_congr rfl fun i _ => (Finset.sum_eq_single i
-      (fun j _ hj => if_neg hj.symm) fun hm => absurd (Finset.mem_univ _) hm).trans (if_pos rfl)
+      (fun j _ hj => ite_eq_right hj.symm)
+      fun hm => absurd (Finset.mem_univ _) hm).trans (ite_eq_left rfl)
   one_mem' := ⟨1, S.one_mem,
     by simp_rw [autG_props.2.2.2.2, (mc_alg (I := I) (P := P)).2.2.2.2.2.2]⟩
   add_mem' := by
@@ -2697,9 +2768,9 @@ private theorem bhBase_zero_not_finDim {G : Type} [Group G] [Fintype G] [Decidab
       rw [h1, d1G, lpS1_eq, lReg, lpShift_single, show Equiv.mulLeft (τ k) 1 = τ k from mul_one _,
         lp.single_apply, Pi.single_apply]
       by_cases hkm : k = m
-      · subst hkm; rw [if_pos rfl, if_pos rfl]
-      · rw [if_neg hkm, if_neg (hne k m hkm).symm]
-    simp_rw [hval, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq' s m, if_pos hm] at hev
+      · subst hkm; rw [ite_eq_left rfl, ite_eq_left rfl]
+      · rw [ite_eq_right hkm, ite_eq_right (hne k m hkm).symm]
+    simp_rw [hval, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq' s m, ite_eq_left hm] at hev
     exact hev
   exact fun _ =>
     let n := Module.finrank ℂ (bhBase P₀ P₁ 0).toStarSubalgebra + 1
@@ -2762,13 +2833,13 @@ private theorem mcTrace_stepHom_mul {G I : Type} [Group G] [Fintype G] [Decidabl
     · have h1 : (⟨mcSlice W.1 (a, 1) (a, 1) 1, (matCross_decomp W.2).1 _ _ _⟩ :
           (grpVNA G).toStarSubalgebra) = ⟨(Fintype.card Q : ℂ)⁻¹ • mcSlice Z.1 a a 1,
             vna_smul_mem (grpVNA G) _ ((matCross_decomp Z.2).1 a a 1)⟩ :=
-        Subtype.ext ((hsl a 1).trans (if_pos rfl))
+        Subtype.ext ((hsl a 1).trans (ite_eq_left rfl))
       exact (congrArg (grpTrace G).toFun h1).trans
         ((grpTrace G).toFun.map_smul (Fintype.card Q : ℂ)⁻¹
           ⟨mcSlice Z.1 a a 1, (matCross_decomp Z.2).1 a a 1⟩)
     · intro q _ hq
       have h0 : (⟨mcSlice W.1 (a, q) (a, q) 1, (matCross_decomp W.2).1 _ _ _⟩ :
-          (grpVNA G).toStarSubalgebra) = 0 := Subtype.ext ((hsl a q).trans (if_neg hq))
+          (grpVNA G).toStarSubalgebra) = 0 := Subtype.ext ((hsl a q).trans (ite_eq_right hq))
       exact (congrArg (grpTrace G).toFun h0).trans (grpTrace G).toFun.map_zero
     · intro hm; exact absurd (Finset.mem_univ _) hm
   have hsp : ∑ aq : I × P, f aq = (Fintype.card Q : ℂ)⁻¹ * ∑ a : I, g a := by
@@ -2806,13 +2877,13 @@ private theorem bh_step0_gc {G : Type} [Group G] [Fintype G] [DecidableEq G]
         dsimp [up]; simp_rw [Finset.sum_mul, mc_alg.1, mul_one]
         rw [Finset.sum_eq_single p₁]
         · simp
-        · intro q _ hq; exact if_neg fun e' => hq (eq_of_mul_inv_eq_one (Prod.mk.inj e').2)
+        · intro q _ hq; exact ite_eq_right fun e' => hq (eq_of_mul_inv_eq_one (Prod.mk.inj e').2)
         · intro hm; exact absurd (Finset.mem_univ _) hm
       have heq : up p₁⁻¹ * mcDiag ((), 1) ((), 1) 1 * up p₂ = mcDiag ((), p₁) ((), p₂) 1 := by
         rw [huL]; dsimp [up]; simp_rw [Finset.mul_sum, mc_alg.1, mul_one]
         rw [Finset.sum_eq_single 1]
         · simp
-        · intro r _ hr; exact if_neg (by simp [hr.symm])
+        · intro r _ hr; exact ite_eq_right (by simp [hr.symm])
         · intro hm; exact absurd (Finset.mem_univ _) hm
       rwa [heq] at hm
   have he11_gen : mcDiag (I := Unit × P₀) (P := P₁) ((), 1) ((), 1) 1 ∈ G₀ →
@@ -2828,15 +2899,15 @@ private theorem bh_step0_gc {G : Type} [Group G] [Fintype G] [DecidableEq G]
           simp_rw [Finset.mul_sum, mc_alg.1, one_mul]
           rw [Finset.sum_eq_single 1]
           · simp [autG_props.1]
-          · intro q _ hq; exact if_neg (by simp [hq.symm])
+          · intro q _ hq; exact ite_eq_right (by simp [hq.symm])
           · intro hm; exact absurd (Finset.mem_univ _) hm
-        rwa [h1, mc_alg.1, if_pos rfl, mul_one] at hm
+        rwa [h1, mc_alg.1, ite_eq_left rfl, mul_one] at hm
       · have h1 : ∀ p : P₀, mcDiag (I := Unit × P₀) (P := P₁) ((), p) ((), 1) 1 *
             (mcDiag ((), 1) ((), 1) 1 * mcGrp t) * mcDiag ((), 1) ((), p) 1 =
             mcDiag ((), p) ((), p) 1 * mcGrp t := fun p => by
-          rw [← mul_assoc (mcDiag _ _ 1) (mcDiag _ _ 1), mc_alg.1, if_pos rfl, mul_one,
+          rw [← mul_assoc (mcDiag _ _ 1) (mcDiag _ _ 1), mc_alg.1, ite_eq_left rfl, mul_one,
             mul_assoc, mc_alg.2.2.2.2.2.1, autG_props.2.2.2.2, ← mul_assoc, mc_alg.1,
-            if_pos rfl, mul_one]
+            ite_eq_left rfl, mul_one]
         have hsum1 : (∑ p : P₀, mcDiag (I := Unit × P₀) (P := P₁) ((), p) ((), p) 1) = 1 := by
           rw [← (mc_alg (G := G) (I := Unit × P₀) (P := P₁)).2.2.2.2.2.2,
             Fintype.sum_prod_type fun iq : Unit × P₀ =>
@@ -2854,12 +2925,13 @@ private theorem bh_step0_gc {G : Type} [Group G] [Fintype G] [DecidableEq G]
       dsimp [up]; simp_rw [Finset.sum_mul, mc_alg.1, mul_one]
       rw [Finset.sum_eq_single p⁻¹]
       · simp
-      · intro q _ hq; exact if_neg fun e' => hq (eq_inv_of_mul_eq_one_left (Prod.mk.inj e').2)
+      · intro q _ hq; exact ite_eq_right fun e' => hq (eq_inv_of_mul_eq_one_left (Prod.mk.inj e').2)
       · intro hm; exact absurd (Finset.mem_univ _) hm
     rw [hL]; dsimp [up]; simp_rw [star_sum, mc_alg.2.1, star_one, Finset.mul_sum, mc_alg.1, mul_one]
     rw [Finset.sum_eq_single p⁻¹]
     · simp
-    · intro r _ hr; exact if_neg fun e' => hr (eq_inv_of_mul_eq_one_left (Prod.mk.inj e').2.symm)
+    · intro r _ hr
+      exact ite_eq_right fun e' => hr (eq_inv_of_mul_eq_one_left (Prod.mk.inj e').2.symm)
     · intro hm; exact absurd (Finset.mem_univ _) hm
   rcases hP₁kind with hP₁bot | ⟨s, hs1, hs2, hsmem⟩
   · have hP₁uniq : ∀ t : P₁, t = 1 := fun t => Subtype.ext (Subgroup.mem_bot.mp (hP₁bot ▸ t.2))
@@ -2907,24 +2979,24 @@ private theorem bh_step0_gc {G : Type} [Group G] [Fintype G] [DecidableEq G]
           dsimp [V, d11]; simp_rw [Finset.sum_mul, mc_alg.1]
           rw [Finset.sum_eq_single 1]
           · simp [autG_props.1]
-          · intro q _ hq; exact if_neg (by simp [hq])
+          · intro q _ hq; exact ite_eq_right (by simp [hq])
           · intro hm; exact absurd (Finset.mem_univ _) hm
         have hdV : mcDiag (I := Unit × P₀) (P := P₁) ((), 1) ((), 1) v * V =
             mcDiag ((), 1) ((), 1) (v * v) := by
           dsimp [V]; simp_rw [Finset.mul_sum, mc_alg.1]
           rw [Finset.sum_eq_single 1]
           · simp [autG_props.1]
-          · intro q _ hq; exact if_neg (by simp [hq.symm])
+          · intro q _ hq; exact ite_eq_right (by simp [hq.symm])
           · intro hm; exact absurd (Finset.mem_univ _) hm
         have hsV : mcDiag (I := Unit × P₀) (P := P₁) ((), 1) ((), 1) v * (mcGrp sP * V) =
             -(d11 * mcGrp sP) := by
           dsimp [V]; simp_rw [Finset.mul_sum, mc_alg.2.2.2.2.2.1, ← mul_assoc, mc_alg.1]
           rw [Finset.sum_eq_single 1]
-          · simp only [if_true, Subgroup.coe_one, autG_props.1]
+          · simp only [ite_true, Subgroup.coe_one, autG_props.1]
             rw [show (sP : G) = s from rfl, hvaut, mul_neg, hv2]
             rw [show mcDiag (I := Unit × P₀) (P := P₁) ((), 1) ((), 1) (-1) = -d11 by
               simp [d11, mcDiag, autG], neg_mul]
-          · intro q _ hq; rw [if_neg (by simp [hq.symm]), zero_mul]
+          · intro q _ hq; rw [ite_eq_right (by simp [hq.symm]), zero_mul]
           · intro hm; exact absurd (Finset.mem_univ _) hm
         rw [mul_add, add_mul, ← mul_assoc V, hVd, hdV, hv2, mul_assoc _ (mcGrp sP), hsV,
           sub_eq_add_neg]
@@ -2955,7 +3027,7 @@ private theorem bh_step0_gc {G : Type} [Group G] [Fintype G] [DecidableEq G]
       have h1 : (up p * V) * e * star (up p * V) + (up p * 1) * e * star (up p * 1) =
           up p * (e + V * e * star V) * star (up p) := by
         simp only [mul_one, star_mul, mul_add, add_mul, mul_assoc]; exact add_comm _ _
-      rw [Fintype.sum_bool]; simp only [if_true, Bool.false_eq_true, if_false]
+      rw [Fintype.sum_bool]; simp only [ite_true, Bool.false_eq_true, ite_false]
       rw [h1, hVeV, hup_conj]
     simp_rw [hrow]
     rw [show (∑ p : P₀, mcDiag (P := P₁) ((), p⁻¹) ((), p⁻¹) 1) =
@@ -3004,8 +3076,9 @@ private theorem bh_step0_comp {G : Type} [Group G] [Fintype G] [DecidableEq G]
       simp_rw [Finset.sum_mul, Finset.mul_sum]; rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun t _ => ?_
       rw [Finset.sum_eq_single ((), 1)]
-      · rw [← mul_assoc, mc_alg.1, if_pos rfl, Subgroup.coe_one, mul_one, mul_one, autG_props.1]
-      · intro iq _ hiq; rw [← mul_assoc, mc_alg.1, if_neg hiq, zero_mul]
+      · rw [← mul_assoc, mc_alg.1, ite_eq_left rfl, Subgroup.coe_one, mul_one, mul_one,
+          autG_props.1]
+      · intro iq _ hiq; rw [← mul_assoc, mc_alg.1, ite_eq_right hiq, zero_mul]
       · intro hm; exact absurd (Finset.mem_univ _) hm
     have hsh : (stepHom P₀ P₁ Z).1 =
         ∑ p : P₀, ∑ q : P₀, mcDiag ((), q) ((), q * p) (autG q.1 (mcSlice Z.1 () () p)) := by
@@ -3025,13 +3098,16 @@ private theorem bh_step0_comp {G : Type} [Group G] [Fintype G] [DecidableEq G]
       fun t₁ p q t₂ => by
         rw [mul_assoc _ (mcGrp t₁), mc_alg.2.2.2.2.2.1, ← mul_assoc _ _ (mcGrp t₁), mc_alg.1]
         by_cases hq : q = 1
-        · subst hq; rw [if_pos rfl, one_mul, Subgroup.coe_one, autG_props.1,
+        · subst hq; rw [ite_eq_left rfl, one_mul, Subgroup.coe_one, autG_props.1,
             mul_assoc _ (mcGrp t₁), ← mul_assoc (mcGrp t₁), mc_alg.2.2.2.2.2.1,
             autG_props.2.2.2.2, ← mul_assoc, ← mul_assoc, mc_alg.1]
           by_cases hp : p = 1
-          · subst hp; rw [if_pos rfl, mul_one, one_mul, if_pos ⟨rfl, rfl⟩, mul_assoc, mc_alg.2.2.1]
-          · rw [if_neg fun e' => hp (Prod.mk.inj e').2, if_neg fun h => hp h.1, zero_mul, zero_mul]
-        · rw [if_neg fun e' => hq (Prod.mk.inj e').2.symm, if_neg fun h => hq h.2, zero_mul,
+          · subst hp
+            rw [ite_eq_left rfl, mul_one, one_mul, ite_eq_left ⟨rfl, rfl⟩, mul_assoc, mc_alg.2.2.1]
+          · rw [ite_eq_right fun e' => hp (Prod.mk.inj e').2, ite_eq_right fun h => hp h.1,
+              zero_mul, zero_mul]
+        · rw [ite_eq_right fun e' => hq (Prod.mk.inj e').2.symm, ite_eq_right fun h => hq h.2,
+            zero_mul,
             zero_mul]
     have hcoll : ∑ t₁ : P₁, ∑ p : P₀, ∑ q : P₀, ∑ t₂ : P₁,
         (if p = 1 ∧ q = 1 then mcDiag (I := Unit × P₀) (P := P₁) ((), 1) ((), 1) (autG t₁.1 x0) *
@@ -3039,7 +3115,7 @@ private theorem bh_step0_comp {G : Type} [Group G] [Fintype G] [DecidableEq G]
         ∑ t : P₁, ∑ t₁ : P₁, mcDiag ((), 1) ((), 1) (autG t₁.1 x0) * mcGrp t := by
       refine (Finset.sum_congr rfl fun t₁ _ => ?_).trans Finset.sum_comm
       rw [Finset.sum_eq_single 1, Finset.sum_eq_single 1]
-      · exact (Finset.sum_congr rfl fun _ _ => if_pos ⟨rfl, rfl⟩).trans
+      · exact (Finset.sum_congr rfl fun _ _ => ite_eq_left ⟨rfl, rfl⟩).trans
           (Equiv.sum_comp (Equiv.mulLeft t₁) fun t =>
             mcDiag (P := P₁) ((), 1) ((), 1) (autG t₁.1 x0) * mcGrp t)
       · intro q _ hq; simp [hq]
@@ -3090,13 +3166,13 @@ private theorem bh_step0_mk {G : Type} [Group G] [Fintype G] [DecidableEq G]
           fun t => (mcSlice_eval (G := G) (I := Unit × P₀) (P := P₁)).1 _ _ 1 t v (a, q) 1
         simp_rw [h1]; rw [Finset.sum_eq_single 1]
         · cases a; by_cases h : v = ((), 1) ∧ q = 1 <;> simp [h]
-        · intro t _ ht; exact if_neg fun h => ht h.2.2.symm
+        · intro t _ ht; exact ite_eq_right fun h => ht h.2.2.symm
         · intro hm; exact absurd (Finset.mem_univ _) hm
       rw [mcSlice_mul (stepHom P₀ P₁ Z).2 heM]
       refine (Finset.sum_congr rfl fun v _ => (Finset.sum_eq_single 1
-        (fun r _ hr => by rw [mcSlice_stepHom, if_neg hr, zero_mul])
+        (fun r _ hr => by rw [mcSlice_stepHom, ite_eq_right hr, zero_mul])
         fun hm => absurd (Finset.mem_univ _) hm).trans (by
-          rw [mcSlice_stepHom, if_pos rfl, inv_one, one_mul, Subgroup.coe_one, autG_props.1,
+          rw [mcSlice_stepHom, ite_eq_left rfl, inv_one, one_mul, Subgroup.coe_one, autG_props.1,
             he_sl v])).trans ?_
       rw [Finset.sum_eq_single ((), 1)]
       · cases a; by_cases hq : q = 1 <;> simp [hq, autG_props.1]
@@ -3122,13 +3198,13 @@ private theorem bh_step0_cm {G : Type} [Group G] [Fintype G] [DecidableEq G]
     simp_rw [Finset.sum_mul, Finset.mul_sum]; rw [eq_comm, Finset.sum_comm, eq_comm]
     refine Finset.sum_congr rfl fun t _ => ?_
     rw [Finset.sum_eq_single ((), 1), Finset.sum_eq_single ((), 1)]
-    · rw [mul_assoc, mc_alg.2.2.2.2.2.1, ← mul_assoc, mc_alg.1, if_pos rfl, one_mul,
-        ← mul_assoc, mc_alg.1, if_pos rfl, Subgroup.coe_one, mul_one, mul_one, autG_props.1,
+    · rw [mul_assoc, mc_alg.2.2.2.2.2.1, ← mul_assoc, mc_alg.1, ite_eq_left rfl, one_mul,
+        ← mul_assoc, mc_alg.1, ite_eq_left rfl, Subgroup.coe_one, mul_one, mul_one, autG_props.1,
         ((mem_fixVNA_iff P₁ y).mp hy).2 t.1 t.2]
-    · intro iq _ hiq; rw [← mul_assoc, mc_alg.1, if_neg hiq, zero_mul]
+    · intro iq _ hiq; rw [← mul_assoc, mc_alg.1, ite_eq_right hiq, zero_mul]
     · intro hm; exact absurd (Finset.mem_univ _) hm
     · intro iq _ hiq
-      rw [mul_assoc, mc_alg.2.2.2.2.2.1, ← mul_assoc, mc_alg.1, if_neg hiq.symm, zero_mul]
+      rw [mul_assoc, mc_alg.2.2.2.2.2.1, ← mul_assoc, mc_alg.1, ite_eq_right hiq.symm, zero_mul]
     · intro hm; exact absurd (Finset.mem_univ _) hm
   have hcm : ∀ Z : (matCross Unit P₀).toStarSubalgebra, Z.1 ∈ B₀ →
       e * (stepHom P₀ P₁ Z).1 = (stepHom P₀ P₁ Z).1 * e := fun Z hZ =>
@@ -3181,7 +3257,7 @@ private theorem bh_step0 {G : Type} [Group G] [Fintype G] [DecidableEq G]
       simp_rw [Finset.mul_sum, mul_assoc, ← mul_assoc (mcGrp _), mc_alg.2.2.2.2.2.1,
         autG_props.2.2.2.2, mul_assoc (mcDiag _ _ 1), mc_alg.2.2.1, ← mul_assoc, mc_alg.1]
       refine (Finset.sum_congr rfl fun t₁ _ => Finset.sum_congr rfl fun t₂ _ => by
-        rw [if_pos trivial, mul_one]).trans ?_
+        rw [ite_eq_left trivial, mul_one]).trans ?_
       have h1 : ∀ t₁ : P₁, ∑ t₂ : P₁, mcDiag (I := Unit × P₀) (P := P₁) ((), 1) ((), 1) 1 *
           mcGrp (t₁ * t₂) = ∑ t : P₁, mcDiag ((), 1) ((), 1) 1 * mcGrp t := fun t₁ =>
         Equiv.sum_comp (Equiv.mulLeft t₁)
@@ -3244,7 +3320,7 @@ private theorem bh_stepSucc_cov {G : Type} [Group G] [Fintype G] [DecidableEq G]
           · simp
           · intro q _ hq; simp [hq]
           · intro hm; exact absurd (Finset.mem_univ _) hm
-        · intro a _ ha; rw [Finset.sum_eq_zero fun _ _ => if_neg (by simp [ha]), smul_zero]
+        · intro a _ ha; rw [Finset.sum_eq_zero fun _ _ => ite_eq_right (by simp [ha]), smul_zero]
         · intro hm; exact absurd (Finset.mem_univ _) hm
       have hdR : ∀ i₀ s₁ s₂ (r : R),
           mcDiag ((i₀, s₁), 1) ((i₀, s₂), 1) 1 * mcGrp r * star (da c) =
@@ -3256,10 +3332,10 @@ private theorem bh_stepSucc_cov {G : Type} [Group G] [Fintype G] [DecidableEq G]
           rw [Finset.sum_eq_single (i₀, s₂)]
           · congr 1; rw [Finset.sum_eq_single 1]
             · simp
-            · intro q _ hq; rw [if_neg (by simp [hq.symm]), zero_mul]
+            · intro q _ hq; rw [ite_eq_right (by simp [hq.symm]), zero_mul]
             · intro hm; exact absurd (Finset.mem_univ _) hm
           · intro a _ ha
-            rw [Finset.sum_eq_zero fun _ _ => by rw [if_neg (by simp [ha.symm]), zero_mul],
+            rw [Finset.sum_eq_zero fun _ _ => by rw [ite_eq_right (by simp [ha.symm]), zero_mul],
               smul_zero]
           · intro hm; exact absurd (Finset.mem_univ _) hm
       simp_rw [Finset.mul_sum, Finset.sum_mul]
@@ -3277,7 +3353,7 @@ private theorem bh_stepSucc_cov {G : Type} [Group G] [Fintype G] [DecidableEq G]
       rw [Finset.sum_comm]; simp_rw [← Finset.sum_smul, hχs]
       rw [Finset.sum_eq_single s₁]
       · simp [mc_alg.2.2.2.2.1]
-      · intro s₂ _ hs; rw [if_neg fun e' => hs (eq_of_mul_inv_eq_one e').symm, zero_smul]
+      · intro s₂ _ hs; rw [ite_eq_right fun e' => hs (eq_of_mul_inv_eq_one e').symm, zero_smul]
       · intro hm; exact absurd (Finset.mem_univ _) hm
     rw [hsw, smul_smul, inv_mul_cancel₀ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero), one_smul]
   have htot : ∑ p : P, ∑ c : R, (up p * da c) * e * star (up p * da c) = 1 := by
@@ -3292,17 +3368,19 @@ private theorem bh_stepSucc_cov {G : Type} [Group G] [Fintype G] [DecidableEq G]
         dsimp [up]; simp_rw [Finset.sum_mul, mc_alg.1, mul_one]
         rw [Finset.sum_eq_single a, Finset.sum_eq_single p⁻¹]
         · simp
-        · intro q _ hq; exact if_neg fun e' => hq (eq_inv_of_mul_eq_one_left (Prod.mk.inj e').2)
+        · intro q _ hq
+          exact ite_eq_right fun e' => hq (eq_inv_of_mul_eq_one_left (Prod.mk.inj e').2)
         · intro hm; exact absurd (Finset.mem_univ _) hm
-        · intro b _ hb; exact Finset.sum_eq_zero fun _ _ => if_neg (by simp [hb])
+        · intro b _ hb; exact Finset.sum_eq_zero fun _ _ => ite_eq_right (by simp [hb])
         · intro hm; exact absurd (Finset.mem_univ _) hm
       rw [huL]; dsimp [up]
       simp_rw [star_sum, mc_alg.2.1, star_one, Finset.mul_sum, mc_alg.1, mul_one]
       rw [Finset.sum_eq_single a, Finset.sum_eq_single p⁻¹]
       · simp
-      · intro q _ hq; exact if_neg fun e' => hq (eq_inv_of_mul_eq_one_left (Prod.mk.inj e').2.symm)
+      · intro q _ hq
+        exact ite_eq_right fun e' => hq (eq_inv_of_mul_eq_one_left (Prod.mk.inj e').2.symm)
       · intro hm; exact absurd (Finset.mem_univ _) hm
-      · intro b _ hb; exact Finset.sum_eq_zero fun _ _ => if_neg (by simp [hb.symm])
+      · intro b _ hb; exact Finset.sum_eq_zero fun _ _ => ite_eq_right (by simp [hb.symm])
       · intro hm; exact absurd (Finset.mem_univ _) hm
     simp_rw [h1]; rw [Finset.sum_comm,
       ← (mc_alg (G := G) (I := (I₀ × R) × P) (P := R)).2.2.2.2.2.2,
@@ -3353,24 +3431,25 @@ private theorem bh_stepSucc_gen {G : Type} [Group G] [Fintype G] [DecidableEq G]
           ∑ t₂ : R, mcDiag ((i₀, s₁), 1) ((i₀, t₂), 1) 1 * mcGrp (s₁ * t₂⁻¹) := by
         simp_rw [Finset.sum_mul, Finset.mul_sum, ← mul_assoc, mc_alg.1, mul_one]
         rw [Finset.sum_eq_single (1 : P), Finset.sum_eq_single i₀, Finset.sum_eq_single s₁]
-        · simp only [if_true]
+        · simp only [ite_true]
         · intro t₁ _ ht; exact Finset.sum_eq_zero fun _ _ => by
-            rw [if_neg fun e' => ht (Prod.mk.inj (Prod.mk.inj e').1).2.symm, zero_mul]
+            rw [ite_eq_right fun e' => ht (Prod.mk.inj (Prod.mk.inj e').1).2.symm, zero_mul]
         · intro hm; exact absurd (Finset.mem_univ _) hm
         · intro j₀ _ hj; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ => by
-            rw [if_neg fun e' => hj (Prod.mk.inj (Prod.mk.inj e').1).1.symm, zero_mul]
+            rw [ite_eq_right fun e' => hj (Prod.mk.inj (Prod.mk.inj e').1).1.symm, zero_mul]
         · intro hm; exact absurd (Finset.mem_univ _) hm
         · intro q _ hq; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ =>
-            Finset.sum_eq_zero fun _ _ => by rw [if_neg fun e' => hq (Prod.mk.inj e').2, zero_mul]
+            Finset.sum_eq_zero fun _ _ => by
+              rw [ite_eq_right fun e' => hq (Prod.mk.inj e').2, zero_mul]
         · intro hm; exact absurd (Finset.mem_univ _) hm
       rw [hL]; simp_rw [Finset.sum_mul, Finset.mul_sum, mul_assoc, mc_alg.2.2.2.2.2.1,
         autG_props.2.2.2.2, ← mul_assoc, mc_alg.1, mul_one]
       rw [Finset.sum_eq_single s₂, Finset.sum_eq_single (1 : P)]
-      · simp only [if_true]
-      · intro r _ hr; rw [if_neg fun e' => hr (Prod.mk.inj e').2.symm, zero_mul]
+      · simp only [ite_true]
+      · intro r _ hr; rw [ite_eq_right fun e' => hr (Prod.mk.inj e').2.symm, zero_mul]
       · intro hm; exact absurd (Finset.mem_univ _) hm
       · intro t₂ _ ht; exact Finset.sum_eq_zero fun _ _ => by
-          rw [if_neg fun e' => ht (Prod.mk.inj (Prod.mk.inj e').1).2, zero_mul]
+          rw [ite_eq_right fun e' => ht (Prod.mk.inj (Prod.mk.inj e').1).2, zero_mul]
       · intro hm; exact absurd (Finset.mem_univ _) hm
     rwa [heq] at hm
   have he11 : ∀ a : I₀ × R, mcDiag (I := (I₀ × R) × P) (P := R) (a, 1) (a, 1) 1 ∈ G₁ :=
@@ -3385,27 +3464,27 @@ private theorem bh_stepSucc_gen {G : Type} [Group G] [Fintype G] [DecidableEq G]
         simp_rw [Finset.sum_mul, mc_alg.1, mul_one]
         rw [Finset.sum_eq_single a, Finset.sum_eq_single p₁]
         · simp
-        · intro q _ hq; exact if_neg fun e' => hq (eq_of_mul_inv_eq_one (Prod.mk.inj e').2)
+        · intro q _ hq; exact ite_eq_right fun e' => hq (eq_of_mul_inv_eq_one (Prod.mk.inj e').2)
         · intro hm; exact absurd (Finset.mem_univ _) hm
-        · intro c _ hc; exact Finset.sum_eq_zero fun _ _ => if_neg (by simp [hc])
+        · intro c _ hc; exact Finset.sum_eq_zero fun _ _ => ite_eq_right (by simp [hc])
         · intro hm; exact absurd (Finset.mem_univ _) hm
       have hM : mcDiag (I := (I₀ × R) × P) (P := R) (a, p₁) (a, 1) 1 *
           (∑ q : P, mcDiag (a, q) (b, q * 1) (autG q.1 1)) = mcDiag (a, p₁) (b, 1) 1 := by
         simp_rw [Finset.mul_sum, mc_alg.1, autG_props.2.2.2.2, mul_one]
         rw [Finset.sum_eq_single 1]
         · simp
-        · intro q _ hq; exact if_neg (by simp [hq.symm])
+        · intro q _ hq; exact ite_eq_right (by simp [hq.symm])
         · intro hm; exact absurd (Finset.mem_univ _) hm
       have hR : mcDiag (I := (I₀ × R) × P) (P := R) (b, 1) (b, 1) 1 *
           (∑ c : I₀ × R, ∑ q : P, mcDiag (c, q) (c, q * p₂) 1) = mcDiag (b, 1) (b, p₂) 1 := by
         simp_rw [Finset.mul_sum, mc_alg.1, mul_one]
         rw [Finset.sum_eq_single b, Finset.sum_eq_single 1]
         · simp
-        · intro q _ hq; exact if_neg (by simp [hq.symm])
+        · intro q _ hq; exact ite_eq_right (by simp [hq.symm])
         · intro hm; exact absurd (Finset.mem_univ _) hm
-        · intro c _ hc; exact Finset.sum_eq_zero fun _ _ => if_neg (by simp [hc.symm])
+        · intro c _ hc; exact Finset.sum_eq_zero fun _ _ => ite_eq_right (by simp [hc.symm])
         · intro hm; exact absurd (Finset.mem_univ _) hm
-      rwa [hL, hM, hR, mc_alg.1, if_pos rfl, mul_one] at hm
+      rwa [hL, hM, hR, mc_alg.1, ite_eq_left rfl, mul_one] at hm
   refine le_antisymm (vonNeumannGenerate_le_iff.mpr fun _ hT => ?_)
     (vonNeumannGenerate_le_iff.mpr fun _ h => h.elim (fun h0 => stepImg_le P R h0) (· ▸ heM))
   rcases hT with ⟨w₁, w₂, x, hx, rfl⟩ | ⟨r, rfl⟩
@@ -3416,17 +3495,17 @@ private theorem bh_stepSucc_gen {G : Type} [Group G] [Fintype G] [DecidableEq G]
       simp_rw [Finset.mul_sum, mc_alg.1, one_mul]
       rw [Finset.sum_eq_single 1]
       · simp [autG_props.1]
-      · intro q _ hq; exact if_neg (by simp [hq.symm])
+      · intro q _ hq; exact ite_eq_right (by simp [hq.symm])
       · intro hm; exact absurd (Finset.mem_univ _) hm
-    rwa [h1, mc_alg.1, if_pos rfl, mul_one] at hm
+    rwa [h1, mc_alg.1, ite_eq_left rfl, mul_one] at hm
   · let i₀ : I₀ := Classical.arbitrary I₀
     have h1 : ∀ w : (I₀ × R) × P,
         mcDiag (I := (I₀ × R) × P) (P := R) w ((i₀, r), 1) 1 *
           (mcDiag ((i₀, r), 1) ((i₀, 1), 1) 1 * mcGrp (r * 1⁻¹)) *
           mcDiag ((i₀, 1), 1) w 1 = mcDiag w w 1 * mcGrp r := fun w => by
-      simp only [inv_one, mul_one, ← mul_assoc, mc_alg.1, if_true]
+      simp only [inv_one, mul_one, ← mul_assoc, mc_alg.1, ite_true]
       rw [mul_assoc, mc_alg.2.2.2.2.2.1, autG_props.2.2.2.2, ← mul_assoc, mc_alg.1,
-        if_pos rfl, mul_one]
+        ite_eq_left rfl, mul_one]
     have hgr : mcGrp (I := (I₀ × R) × P) r = ∑ w : (I₀ × R) × P,
         mcDiag w ((i₀, r), 1) 1 * (mcDiag ((i₀, r), 1) ((i₀, 1), 1) 1 * mcGrp (r * 1⁻¹)) *
           mcDiag ((i₀, 1), 1) w 1 := by simp_rw [h1, ← Finset.sum_mul, mc_alg.2.2.2.2.2.2, one_mul]
@@ -3485,34 +3564,34 @@ private theorem bh_stepSucc_row_mul {G : Type} [Group G] [Finite G] [DecidableEq
     rw [Finset.sum_eq_single i]
     · refine Finset.sum_congr rfl fun s₁ _ => Finset.sum_congr rfl fun s₂ _ => ?_
       rw [Finset.sum_eq_single s₂, Finset.sum_eq_single (1 : P)]
-      · rw [if_pos rfl, one_mul, Subgroup.coe_one, one_mul, ← autG_props.2.1, Subgroup.coe_mul,
+      · rw [ite_eq_left rfl, one_mul, Subgroup.coe_one, one_mul, ← autG_props.2.1, Subgroup.coe_mul,
           Subgroup.coe_inv, mul_assoc, inv_mul_cancel, mul_one]
-      · intro q _ hq; rw [if_neg fun e' => hq (Prod.mk.inj e').2.symm, zero_mul]
+      · intro q _ hq; rw [ite_eq_right fun e' => hq (Prod.mk.inj e').2.symm, zero_mul]
       · intro hm; exact absurd (Finset.mem_univ _) hm
       · intro s _ hs; exact Finset.sum_eq_zero fun _ _ => by
-          rw [if_neg fun e' => hs (Prod.mk.inj (Prod.mk.inj e').1).2.symm, zero_mul]
+          rw [ite_eq_right fun e' => hs (Prod.mk.inj (Prod.mk.inj e').1).2.symm, zero_mul]
       · intro hm; exact absurd (Finset.mem_univ _) hm
     · intro i₀ _ hi; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ =>
         Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ => by
-          rw [if_neg fun e' => hi (Prod.mk.inj (Prod.mk.inj e').1).1, zero_mul]
+          rw [ite_eq_right fun e' => hi (Prod.mk.inj (Prod.mk.inj e').1).1, zero_mul]
     · intro hm; exact absurd (Finset.mem_univ _) hm
   · simp_rw [Finset.sum_mul, Finset.mul_sum, ← mul_assoc, mc_alg.1, mul_one]
     refine Finset.sum_congr rfl fun s₁ _ => ?_
     rw [Finset.sum_eq_single (1 : P), Finset.sum_eq_single j, Finset.sum_eq_single (s₁ * r)]
-    · simp only [if_true, Subgroup.coe_one, one_mul]
+    · simp only [ite_true, Subgroup.coe_one, one_mul]
       have hgp : ∀ s₂ : R, s₁ * r * ((Equiv.mulRight r) s₂)⁻¹ = s₁ * s₂⁻¹ := fun s₂ => by
         change s₁ * r * (s₂ * r)⁻¹ = s₁ * s₂⁻¹; rw [mul_inv_rev, mul_assoc s₁, mul_inv_cancel_left]
       exact (Equiv.sum_comp (Equiv.mulRight r) fun s₂ : R =>
         mcDiag (P := R) ((i, s₁), 1) ((j, s₂), 1) (autG s₁.1 x) * mcGrp (s₁ * r * s₂⁻¹)).symm.trans
         (Finset.sum_congr rfl fun s₂ _ => by rw [hgp s₂]; rfl)
     · intro t _ ht; exact Finset.sum_eq_zero fun _ _ => by
-        rw [if_neg fun e' => ht (Prod.mk.inj (Prod.mk.inj e').1).2.symm, zero_mul]
+        rw [ite_eq_right fun e' => ht (Prod.mk.inj (Prod.mk.inj e').1).2.symm, zero_mul]
     · intro hm; exact absurd (Finset.mem_univ _) hm
     · intro i₀ _ hi; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ => by
-        rw [if_neg fun e' => hi (Prod.mk.inj (Prod.mk.inj e').1).1.symm, zero_mul]
+        rw [ite_eq_right fun e' => hi (Prod.mk.inj (Prod.mk.inj e').1).1.symm, zero_mul]
     · intro hm; exact absurd (Finset.mem_univ _) hm
     · intro q _ hq; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ =>
-        Finset.sum_eq_zero fun _ _ => by rw [if_neg fun e' => hq (Prod.mk.inj e').2, zero_mul]
+        Finset.sum_eq_zero fun _ _ => by rw [ite_eq_right fun e' => hq (Prod.mk.inj e').2, zero_mul]
     · intro hm; exact absurd (Finset.mem_univ _) hm
 
 private theorem bh_stepSucc_cm {G : Type} [Group G] [Fintype G] [DecidableEq G]
@@ -3558,27 +3637,27 @@ private theorem bh_stepSucc_bas {G : Type} [Group G] [Finite G] [DecidableEq G]
       rw [Finset.sum_eq_single i]
       · refine Finset.sum_congr rfl fun s₁ _ => ?_
         rw [Finset.sum_eq_single r₁, Finset.sum_eq_single (1 : P)]
-        · rw [if_pos rfl, one_mul, Subgroup.coe_one, autG_props.1, one_mul]
-        · intro q _ hq; rw [if_neg fun e' => hq (Prod.mk.inj e').2.symm, zero_mul]
+        · rw [ite_eq_left rfl, one_mul, Subgroup.coe_one, autG_props.1, one_mul]
+        · intro q _ hq; rw [ite_eq_right fun e' => hq (Prod.mk.inj e').2.symm, zero_mul]
         · intro hm; exact absurd (Finset.mem_univ _) hm
         · intro s₂ _ hs; exact Finset.sum_eq_zero fun _ _ => by
-            rw [if_neg fun e' => hs (Prod.mk.inj (Prod.mk.inj e').1).2, zero_mul]
+            rw [ite_eq_right fun e' => hs (Prod.mk.inj (Prod.mk.inj e').1).2, zero_mul]
         · intro hm; exact absurd (Finset.mem_univ _) hm
       · intro i₀ _ hi; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ =>
           Finset.sum_eq_zero fun _ _ => by
-            rw [if_neg fun e' => hi (Prod.mk.inj (Prod.mk.inj e').1).1, zero_mul]
+            rw [ite_eq_right fun e' => hi (Prod.mk.inj (Prod.mk.inj e').1).1, zero_mul]
       · intro hm; exact absurd (Finset.mem_univ _) hm
     rw [hL]; dsimp only [E]
     simp_rw [Finset.sum_mul, Finset.mul_sum, mul_assoc, ← mul_assoc (mcGrp _),
       mc_alg.2.2.2.2.2.1, autG_props.2.2.2.2, mul_assoc, mc_alg.2.2.1, ← mul_assoc, mc_alg.1]
     by_cases hp : p = 1
-    · subst hp; rw [if_pos rfl]; refine Finset.sum_congr rfl fun s₁ _ => ?_
+    · subst hp; rw [ite_eq_left rfl]; refine Finset.sum_congr rfl fun s₁ _ => ?_
       rw [Finset.sum_eq_single j, Finset.sum_eq_single r₂]
       · have hgp : ∀ s₂ : R, s₁ * r₁⁻¹ * (r₂ * ((Equiv.mulRight (r₁⁻¹ * r₂)) s₂)⁻¹) =
             s₁ * s₂⁻¹ := fun s₂ => by
           change s₁ * r₁⁻¹ * (r₂ * (s₂ * (r₁⁻¹ * r₂))⁻¹) = s₁ * s₂⁻¹; group
         exact (Finset.sum_congr rfl fun t₂ _ => by
-          rw [if_pos rfl, mul_one, Subgroup.coe_mul, Subgroup.coe_inv, ← autG_props.2.1,
+          rw [ite_eq_left rfl, mul_one, Subgroup.coe_mul, Subgroup.coe_inv, ← autG_props.2.1,
             mul_assoc (s₁ * r₁⁻¹)]).trans
           ((Equiv.sum_comp (Equiv.mulRight (r₁⁻¹ * r₂)) fun t₂ : R =>
             mcDiag (P := R) ((i, s₁), 1) ((j, t₂), 1) (autG s₁.1 (autG r₁.1⁻¹ x)) *
@@ -3587,14 +3666,14 @@ private theorem bh_stepSucc_bas {G : Type} [Group G] [Finite G] [DecidableEq G]
               rw [hgp s₂]; have hm : (Equiv.mulRight (r₁⁻¹ * r₂)) s₂ = s₂ * (r₁⁻¹ * r₂) := rfl
               rw [hm, ← mul_assoc s₂]; rfl))
       · intro t₁ _ ht; exact Finset.sum_eq_zero fun _ _ => by
-          rw [if_neg fun e' => ht (Prod.mk.inj (Prod.mk.inj e').1).2.symm, zero_mul]
+          rw [ite_eq_right fun e' => ht (Prod.mk.inj (Prod.mk.inj e').1).2.symm, zero_mul]
       · intro hm; exact absurd (Finset.mem_univ _) hm
       · intro j₀ _ hj; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ => by
-          rw [if_neg fun e' => hj (Prod.mk.inj (Prod.mk.inj e').1).1.symm, zero_mul]
+          rw [ite_eq_right fun e' => hj (Prod.mk.inj (Prod.mk.inj e').1).1.symm, zero_mul]
       · intro hm; exact absurd (Finset.mem_univ _) hm
-    · rw [if_neg hp]; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ =>
+    · rw [ite_eq_right hp]; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ =>
         Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ => by
-          rw [if_neg fun e' => hp (Prod.mk.inj e').2, zero_mul]
+          rw [ite_eq_right fun e' => hp (Prod.mk.inj e').2, zero_mul]
   exact hbas
 
 private theorem bh_stepSucc_comp {G : Type} [Group G] [Fintype G] [DecidableEq G]
@@ -3627,16 +3706,16 @@ private theorem bh_stepSucc_comp {G : Type} [Group G] [Fintype G] [DecidableEq G
       rw [bh_step2 R P (wb a b)]; dsimp only [wb]; simp_rw [mcSlice_eval.1]
       rw [Finset.sum_eq_single a.1, Finset.sum_eq_single b.1, Finset.sum_eq_single (a.2⁻¹ * b.2)]
       · exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by
-          rw [if_pos ⟨rfl, rfl, rfl⟩]
+          rw [ite_eq_left ⟨rfl, rfl, rfl⟩]
       · intro r _ hr; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ => by
-          rw [if_neg fun h => hr h.2.2, hz]
+          rw [ite_eq_right fun h => hr h.2.2, hz]
       · intro hm; exact absurd (Finset.mem_univ _) hm
       · intro j _ hj; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ =>
-          Finset.sum_eq_zero fun _ _ => by rw [if_neg fun h => hj h.2.1, hz]
+          Finset.sum_eq_zero fun _ _ => by rw [ite_eq_right fun h => hj h.2.1, hz]
       · intro hm; exact absurd (Finset.mem_univ _) hm
       · intro i _ hi; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ =>
           Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ => by
-            rw [if_neg fun h => hi h.1, hz]
+            rw [ite_eq_right fun h => hi h.1, hz]
       · intro hm; exact absurd (Finset.mem_univ _) hm
     rw [hst]
     exact (bh_stepSucc_row_mul I₀ R P a.1 b.1 (a.2⁻¹ * b.2) (autG a.2⁻¹.1 (mcSlice Z.1 a b 1))).2
@@ -3653,37 +3732,25 @@ private theorem bh_stepSucc_comp {G : Type} [Group G] [Fintype G] [DecidableEq G
   simp_rw [Finset.mul_sum, Finset.sum_mul]
   refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
   rw [hwb a b, Finset.sum_eq_single (1 : P)]
-  · simp_rw [← Finset.sum_mul, ← Finset.mul_sum]; exact (hbas a b 1 _).trans (if_pos rfl)
+  · simp_rw [← Finset.sum_mul, ← Finset.mul_sum]; exact (hbas a b 1 _).trans (ite_eq_left rfl)
   · intro p _ hp; simp_rw [← Finset.sum_mul, ← Finset.mul_sum]
-    exact (hbas a b p _).trans (if_neg hp)
+    exact (hbas a b p _).trans (ite_eq_right hp)
   · intro hm; exact absurd (Finset.mem_univ _) hm
 
-private theorem bh_stepSucc {G : Type} [Group G] [Fintype G] [DecidableEq G]
+private theorem bh_stepSucc_proj {G : Type} [Group G] [DecidableEq G]
     (I₀ : Type) [Fintype I₀] [DecidableEq I₀] [Nonempty I₀]
-    (R P Q : Subgroup G) [iR : Fintype R] [Fintype P] [iQ : Fintype Q] (hQR : Q = R)
-    (χ : R → R → ℂ) (hχm : ∀ a s₁ s₂, χ a s₁ * star (χ a s₂) = χ a (s₁ * s₂⁻¹))
-    (hχs : ∀ s : R, ∑ a : R, χ a s = if s = 1 then (Fintype.card R : ℂ) else 0)
-    {lam : ℝ} (hlam : 0 < lam) (hPR : ((Fintype.card P * Fintype.card R : ℕ) : ℝ) = lam) :
-    ∃ (K : Type) (iN : NormedAddCommGroup K) (iI : letI := iN; InnerProductSpace ℂ K)
-      (iC : letI := iN; CompleteSpace K),
-      letI := iN; letI := iI; letI := iC
-      ∃ (M₀ M₁ : VonNeumannAlgebra K)
-        (Φ : (matCross (I₀ × R) P).toStarSubalgebra ≃⋆ₐ[ℂ] M₀.toStarSubalgebra)
-        (Ψ : (matCross ((I₀ × R) × P) Q).toStarSubalgebra ≃⋆ₐ[ℂ] M₁.toStarSubalgebra) (Ω : K),
-        M₀ ≤ M₁ ∧ IsStandardBasicConstruction (stepImg (I := I₀) R P)
-          (matCross (I₀ × R) P) M₀ M₁ Φ Ω lam ∧
-        ∀ Z, (Ψ (stepHom P Q Z)).1 = (Φ Z).1 := by
-  cases hQR; cases Subsingleton.elim iQ iR
-  let Q₀ := stepImg (I := I₀ × R) P R
+    (R P : Subgroup G) [Fintype R] [Fintype P]
+    (e : HMC ((I₀ × R) × P) R →L[ℂ] HMC ((I₀ × R) × P) R)
+    (he_def : e = (Fintype.card R : ℂ)⁻¹ •
+      ∑ i₀ : I₀, ∑ s₁ : R, ∑ s₂ : R, mcDiag ((i₀, s₁), 1) ((i₀, s₂), 1) 1 * mcGrp (s₁ * s₂⁻¹)) :
+    e ∈ matCross ((I₀ × R) × P) R ∧ IsSelfAdjoint e ∧ e * e = e := by
   let Q₁ := matCross ((I₀ × R) × P) R
-  let e : HMC ((I₀ × R) × P) R →L[ℂ] _ := (Fintype.card R : ℂ)⁻¹ •
-    ∑ i₀ : I₀, ∑ s₁ : R, ∑ s₂ : R, mcDiag ((i₀, s₁), 1) ((i₀, s₂), 1) 1 * mcGrp (s₁ * s₂⁻¹)
-  have heM : e ∈ Q₁ := vna_smul_mem Q₁ _ (Q₁.toStarSubalgebra.sum_mem fun _ _ =>
+  have heM : e ∈ Q₁ := he_def ▸ vna_smul_mem Q₁ _ (Q₁.toStarSubalgebra.sum_mem fun _ _ =>
     Q₁.toStarSubalgebra.sum_mem fun _ _ => Q₁.toStarSubalgebra.sum_mem fun _ _ =>
       Q₁.mul_mem (subset_vonNeumannGenerate _ (Or.inl ⟨_, _, 1, (grpVNA G).one_mem, rfl⟩))
         (subset_vonNeumannGenerate _ (Or.inr ⟨_, rfl⟩)))
   have hesa : IsSelfAdjoint e := by
-    dsimp [e]; rw [IsSelfAdjoint, star_smul,
+    rw [he_def, IsSelfAdjoint, star_smul,
       show star ((Fintype.card R : ℂ)⁻¹) = (Fintype.card R : ℂ)⁻¹ by simp, star_sum]
     congr 1; refine Finset.sum_congr rfl fun _ _ => ?_
     simp_rw [star_sum]; rw [Finset.sum_comm]
@@ -3691,7 +3758,7 @@ private theorem bh_stepSucc {G : Type} [Group G] [Fintype G] [DecidableEq G]
       rw [star_mul, mc_alg.2.2.2.1, mc_alg.2.1, star_one, mc_alg.2.2.2.2.2.1,
         autG_props.2.2.2.2, mul_inv_rev, inv_inv]
   have heid : e * e = e := by
-    dsimp [e]; rw [smul_mul_smul_comm]
+    rw [he_def, smul_mul_smul_comm]
     have hs : (∑ i₀ : I₀, ∑ s₁ : R, ∑ s₂ : R,
         mcDiag (I := (I₀ × R) × P) (P := R) ((i₀, s₁), 1) ((i₀, s₂), 1) 1 * mcGrp (s₁ * s₂⁻¹)) *
         (∑ j₀ : I₀, ∑ t₁ : R, ∑ t₂ : R,
@@ -3709,57 +3776,91 @@ private theorem bh_stepSucc {G : Type} [Group G] [Fintype G] [DecidableEq G]
         rw [Finset.sum_eq_single i₀, Finset.sum_eq_single s₂]
         · refine Finset.sum_congr rfl fun _ _ => ?_
           simp only [mul_assoc, ← mul_assoc (mcGrp _), mc_alg.2.2.2.2.2.1, autG_props.2.2.2.2]
-          rw [mc_alg.2.2.1, ← mul_assoc, mc_alg.1, if_pos rfl, mul_one, mul_assoc s₁,
+          rw [mc_alg.2.2.1, ← mul_assoc, mc_alg.1, ite_eq_left rfl, mul_one, mul_assoc s₁,
             inv_mul_cancel_left]
         · intro t₁ _ ht; exact Finset.sum_eq_zero fun _ _ => by
             simp only [mul_assoc, ← mul_assoc (mcGrp _), mc_alg.2.2.2.2.2.1]
-            rw [← mul_assoc, mc_alg.1, if_neg (by simp [ht.symm]), zero_mul]
+            rw [← mul_assoc, mc_alg.1, ite_eq_right (by simp [ht.symm]), zero_mul]
         · intro hm; exact absurd (Finset.mem_univ _) hm
         · intro j₀ _ hj; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ => by
             simp only [mul_assoc, ← mul_assoc (mcGrp _), mc_alg.2.2.2.2.2.1]
-            rw [← mul_assoc, mc_alg.1, if_neg (by simp [hj.symm]), zero_mul]
+            rw [← mul_assoc, mc_alg.1, ite_eq_right (by simp [hj.symm]), zero_mul]
         · intro hm; exact absurd (Finset.mem_univ _) hm
       simp_rw [hmid]; rw [Finset.sum_comm]
       exact Finset.sum_congr rfl fun _ _ => by
         rw [Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul ℂ]
     rw [hs, smul_smul, mul_assoc, inv_mul_cancel₀ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero),
       mul_one]
-  have hmk : ∀ Z : (matCross (I₀ × R) P).toStarSubalgebra,
+  exact ⟨heM, hesa, heid⟩
+
+private theorem bh_stepSucc_markov {G : Type} [Group G] [Fintype G] [DecidableEq G]
+    (I₀ : Type) [Fintype I₀] [DecidableEq I₀] [Nonempty I₀]
+    (R P : Subgroup G) [Fintype R] [Fintype P]
+    (e : HMC ((I₀ × R) × P) R →L[ℂ] HMC ((I₀ × R) × P) R)
+    (he_def : e = (Fintype.card R : ℂ)⁻¹ •
+      ∑ i₀ : I₀, ∑ s₁ : R, ∑ s₂ : R, mcDiag ((i₀, s₁), 1) ((i₀, s₂), 1) 1 * mcGrp (s₁ * s₂⁻¹))
+    (heM : e ∈ matCross ((I₀ × R) × P) R)
+    {lam : ℝ} (hPR : ((Fintype.card P * Fintype.card R : ℕ) : ℝ) = lam) :
+    ∀ Z : (matCross (I₀ × R) P).toStarSubalgebra,
       (mcTrace ((I₀ × R) × P) R).toFun ⟨(stepHom P R Z).1 * e,
-        Q₁.mul_mem (stepHom P R Z).2 heM⟩ =
+        (matCross ((I₀ × R) × P) R).mul_mem (stepHom P R Z).2 heM⟩ =
       ((lam⁻¹ : ℝ) : ℂ) * (mcTrace (I₀ × R) P).toFun Z := fun Z =>
-    mcTrace_stepHom_mul P R Z e heM hPR fun a q => by
-      let w : (I₀ × R) × P := (a, q)
-      have he_sl : ∀ v : (I₀ × R) × P, mcSlice e v w 1 =
-          if v = w ∧ q = 1 then (Fintype.card R : ℂ)⁻¹ • 1 else 0 := fun v => by
-        dsimp only [e]; rw [mcSlice_smul]; simp_rw [mcSlice_sum]
-        have hev := (mcSlice_eval (G := G) (I := (I₀ × R) × P) (P := R)).1
-        simp_rw [hev]
-        rw [Finset.sum_eq_single a.1, Finset.sum_eq_single a.2, Finset.sum_eq_single a.2]
-        · rw [mul_inv_cancel]; rcases a with ⟨i, s⟩
-          by_cases h : v = ((i, s), q) ∧ q = 1
-          · rcases h with ⟨rfl, rfl⟩; simp [w]
-          · rw [if_neg h, if_neg (by
-                intro c; exact h ⟨c.1.trans c.2.1.symm, (Prod.mk.inj c.2.1).2⟩),
-              smul_zero]
-        · intro s₂ _ hs; exact if_neg fun c => hs (Prod.mk.inj (Prod.mk.inj c.2.1).1).2.symm
-        · intro hm; exact absurd (Finset.mem_univ _) hm
-        · intro s₁ _ hs; exact Finset.sum_eq_zero fun s₂ _ => if_neg fun c =>
-            hs ((eq_of_mul_inv_eq_one c.2.2.symm).trans (Prod.mk.inj (Prod.mk.inj c.2.1).1).2.symm)
-        · intro hm; exact absurd (Finset.mem_univ _) hm
-        · intro i _ hi; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ =>
-            if_neg fun c => hi (Prod.mk.inj (Prod.mk.inj c.2.1).1).1.symm
-        · intro hm; exact absurd (Finset.mem_univ _) hm
-      rw [mcSlice_mul (stepHom P R Z).2 heM]
-      refine (Finset.sum_congr rfl fun v _ => (Finset.sum_eq_single 1
-        (fun r _ hr => by rw [mcSlice_stepHom, if_neg hr, zero_mul])
-        fun hm => absurd (Finset.mem_univ _) hm).trans (by
-          rw [mcSlice_stepHom, if_pos rfl, inv_one, one_mul, Subgroup.coe_one, autG_props.1,
-            he_sl v])).trans ?_
-      rw [Finset.sum_eq_single w]
-      · by_cases hq : q = 1 <;> simp [w, hq, autG_props.1]
-      · intro v _ hv; simp [hv]
+  mcTrace_stepHom_mul P R Z e heM hPR fun a q => by
+    let w : (I₀ × R) × P := (a, q)
+    have he_sl : ∀ v : (I₀ × R) × P, mcSlice e v w 1 =
+        if v = w ∧ q = 1 then (Fintype.card R : ℂ)⁻¹ • 1 else 0 := fun v => by
+      rw [he_def, mcSlice_smul]; simp_rw [mcSlice_sum]
+      have hev := (mcSlice_eval (G := G) (I := (I₀ × R) × P) (P := R)).1
+      simp_rw [hev]
+      rw [Finset.sum_eq_single a.1, Finset.sum_eq_single a.2, Finset.sum_eq_single a.2]
+      · rw [mul_inv_cancel]; rcases a with ⟨i, s⟩
+        by_cases h : v = ((i, s), q) ∧ q = 1
+        · rcases h with ⟨rfl, rfl⟩; simp [w]
+        · rw [ite_eq_right h, ite_eq_right (by
+              intro c; exact h ⟨c.1.trans c.2.1.symm, (Prod.mk.inj c.2.1).2⟩),
+            smul_zero]
+      · intro s₂ _ hs; exact ite_eq_right fun c => hs (Prod.mk.inj (Prod.mk.inj c.2.1).1).2.symm
       · intro hm; exact absurd (Finset.mem_univ _) hm
+      · intro s₁ _ hs; exact Finset.sum_eq_zero fun s₂ _ => ite_eq_right fun c =>
+          hs ((eq_of_mul_inv_eq_one c.2.2.symm).trans (Prod.mk.inj (Prod.mk.inj c.2.1).1).2.symm)
+      · intro hm; exact absurd (Finset.mem_univ _) hm
+      · intro i _ hi; exact Finset.sum_eq_zero fun _ _ => Finset.sum_eq_zero fun _ _ =>
+          ite_eq_right fun c => hi (Prod.mk.inj (Prod.mk.inj c.2.1).1).1.symm
+      · intro hm; exact absurd (Finset.mem_univ _) hm
+    rw [mcSlice_mul (stepHom P R Z).2 heM]
+    refine (Finset.sum_congr rfl fun v _ => (Finset.sum_eq_single 1
+      (fun r _ hr => by rw [mcSlice_stepHom, ite_eq_right hr, zero_mul])
+      fun hm => absurd (Finset.mem_univ _) hm).trans (by
+        rw [mcSlice_stepHom, ite_eq_left rfl, inv_one, one_mul, Subgroup.coe_one, autG_props.1,
+          he_sl v])).trans ?_
+    rw [Finset.sum_eq_single w]
+    · by_cases hq : q = 1
+      · dsimp only [w]; rw [ite_eq_left ⟨rfl, hq⟩, ite_eq_left hq, hq, inv_mul_cancel,
+          Subgroup.coe_one, autG_props.1, mul_smul_comm, mul_one]
+      · rw [ite_eq_right (fun h => hq h.2), ite_eq_right hq, mul_zero]
+    · intro v _ hv; rw [ite_eq_right (fun h => hv h.1), mul_zero]
+    · intro hm; exact absurd (Finset.mem_univ _) hm
+
+private theorem bh_stepSucc {G : Type} [Group G] [Fintype G] [DecidableEq G]
+    (I₀ : Type) [Fintype I₀] [DecidableEq I₀] [Nonempty I₀]
+    (R P Q : Subgroup G) [iR : Fintype R] [Fintype P] [iQ : Fintype Q] (hQR : Q = R)
+    (χ : R → R → ℂ) (hχm : ∀ a s₁ s₂, χ a s₁ * star (χ a s₂) = χ a (s₁ * s₂⁻¹))
+    (hχs : ∀ s : R, ∑ a : R, χ a s = if s = 1 then (Fintype.card R : ℂ) else 0)
+    {lam : ℝ} (hlam : 0 < lam) (hPR : ((Fintype.card P * Fintype.card R : ℕ) : ℝ) = lam) :
+    ∃ (K : Type) (iN : NormedAddCommGroup K) (iI : letI := iN; InnerProductSpace ℂ K)
+      (iC : letI := iN; CompleteSpace K),
+      letI := iN; letI := iI; letI := iC
+      ∃ (M₀ M₁ : VonNeumannAlgebra K)
+        (Φ : (matCross (I₀ × R) P).toStarSubalgebra ≃⋆ₐ[ℂ] M₀.toStarSubalgebra)
+        (Ψ : (matCross ((I₀ × R) × P) Q).toStarSubalgebra ≃⋆ₐ[ℂ] M₁.toStarSubalgebra) (Ω : K),
+        M₀ ≤ M₁ ∧ IsStandardBasicConstruction (stepImg (I := I₀) R P)
+          (matCross (I₀ × R) P) M₀ M₁ Φ Ω lam ∧
+        ∀ Z, (Ψ (stepHom P Q Z)).1 = (Φ Z).1 := by
+  cases hQR; cases Subsingleton.elim iQ iR
+  let e : HMC ((I₀ × R) × P) R →L[ℂ] _ := (Fintype.card R : ℂ)⁻¹ •
+    ∑ i₀ : I₀, ∑ s₁ : R, ∑ s₂ : R, mcDiag ((i₀, s₁), 1) ((i₀, s₂), 1) 1 * mcGrp (s₁ * s₂⁻¹)
+  obtain ⟨heM, hesa, heid⟩ := bh_stepSucc_proj I₀ R P e rfl
+  have hmk := bh_stepSucc_markov I₀ R P e rfl heM hPR
   exact step_markov_bc P R (stepImg (I := I₀) R P) (stepImg_le R P) hlam e heM hesa heid
     (bh_stepSucc_gen I₀ R P e rfl heM) hmk (bh_stepSucc_cm I₀ R P)
     (bh_stepSucc_comp I₀ R P) (bh_stepSucc_cov I₀ R P χ hχm hχs)
@@ -3918,7 +4019,7 @@ private theorem bh_all_steps {G : Type} [Group G] [Fintype G] [DecidableEq G]
   | zero =>
     have hst := @bh_step0 G _ _ _ (bhPk P₀ P₁ 0) P₁ (bhPkFintype P₀ P₁ 0) _
       (bhPk P₀ P₁ 1) (bhPkFintype P₀ P₁ 1)
-      (if_neg (by simp : ¬Even 1)) hP₁kind
+      (ite_eq_right (by simp : ¬Even 1)) hP₁kind
     rcases hst with ⟨K, iN, iI, iC, M₀, M₁, Φ, Ψ, Ω, h1, h2, h3⟩
     exact ⟨K, iN, iI, iC, M₀, M₁, Φ, Ψ, Ω, h1, h3, h2⟩
   | succ j =>
@@ -3931,23 +4032,23 @@ private theorem bh_all_steps {G : Type} [Group G] [Fintype G] [DecidableEq G]
         Fintype.card (bhPk P₀ P₁ j) : ℕ) : ℝ) = lam := congrArg (Nat.cast : ℕ → ℝ) (by
       by_cases hj : Even j
       · have hj1 : ¬Even (j + 1) := by rw [Nat.even_add_one, not_not]; exact hj
-        exact (congrArg₂ (· * ·) (hce _ P₁ _ _ (if_neg hj1))
-          (hce _ P₀ _ _ (if_pos hj))).trans (Nat.mul_comm _ _)
+        exact (congrArg₂ (· * ·) (hce _ P₁ _ _ (ite_eq_right hj1))
+          (hce _ P₀ _ _ (ite_eq_left hj))).trans (Nat.mul_comm _ _)
       · have hj1 : Even (j + 1) := by rw [Nat.even_add_one]; exact hj
-        exact congrArg₂ (· * ·) (hce _ P₀ _ _ (if_pos hj1)) (hce _ P₁ _ _ (if_neg hj)))
+        exact congrArg₂ (· * ·) (hce _ P₀ _ _ (ite_eq_left hj1)) (hce _ P₁ _ _ (ite_eq_right hj)))
     have hχ : ∃ χ : bhPk P₀ P₁ j → bhPk P₀ P₁ j → ℂ,
         (∀ a s₁ s₂, χ a s₁ * star (χ a s₂) = χ a (s₁ * s₂⁻¹)) ∧
         ∀ s, ∑ a : bhPk P₀ P₁ j, χ a s = if s = 1 then (Fintype.card (bhPk P₀ P₁ j) : ℂ) else 0 :=
           by
       by_cases hj : Even j
       · obtain ⟨χ, hm, hs⟩ := hχ₀.elim (two_elem_chars P₀) id
-        let eq : bhPk P₀ P₁ j ≃* P₀ := MulEquiv.subgroupCongr (if_pos hj)
+        let eq : bhPk P₀ P₁ j ≃* P₀ := MulEquiv.subgroupCongr (ite_eq_left hj)
         exact ⟨fun a s => χ (eq a) (eq s),
           fun a s₁ s₂ => (hm _ _ _).trans (by dsimp; rw [map_mul, map_inv]),
           fun s => (eq.toEquiv.sum_comp fun a => χ a (eq s)).trans
             ((hs (eq s)).trans (by simp [Fintype.card_congr eq.toEquiv]))⟩
       · obtain ⟨χ, hm, hs⟩ := two_elem_chars P₁ hP₁kind
-        let eq : bhPk P₀ P₁ j ≃* P₁ := MulEquiv.subgroupCongr (if_neg hj)
+        let eq : bhPk P₀ P₁ j ≃* P₁ := MulEquiv.subgroupCongr (ite_eq_right hj)
         exact ⟨fun a s => χ (eq a) (eq s),
           fun a s₁ s₂ => (hm _ _ _).trans (by dsimp; rw [map_mul, map_inv]),
           fun s => (eq.toEquiv.sum_comp fun a => χ a (eq s)).trans
@@ -4167,11 +4268,11 @@ private theorem cyclic_top_chars (d : ℕ) [NeZero d]
        fun j => Fin.ext (ZMod.val_natCast_of_lt j.2)⟩
     rw [hcard, ← heqv.symm.sum_comp (fun a => χ a s)]
     by_cases hs : s = 1
-    · subst hs; rw [if_pos rfl]
+    · subst hs; rw [ite_eq_left rfl]
       have h0 : ∀ j : Fin d, χ (heqv.symm j) 1 = 1 := fun j => by
         dsimp [χ, valP]; simp [ζ]
       simp [h0]
-    · rw [if_neg hs]
+    · rw [ite_eq_right hs]
       let w : ℂ := ζ (valP s).val
       have hpow : ∀ j : Fin d, χ (heqv.symm j) s = w ^ j.1 := fun j => by
         have hv : valP (heqv.symm j) = (j.1 : ZMod d) := rfl
@@ -4234,7 +4335,7 @@ private theorem nat_mem_depth_two (d : ℕ) (hd : 2 ≤ d) : (d : ℝ) ∈ Irred
     have heq : ∀ a b : Unit × (⊤ : Subgroup G), s.r a b ↔ a = b := fun a b => by
       rw [hsr a b]; simp only [Subgroup.mem_bot, bhG, mul_one]
       exact ⟨fun ⟨p, hp⟩ => by
-          have hp1 : p.1 = 1 := (SetLike.ext_iff.mp (if_neg Nat.not_even_one :
+          have hp1 : p.1 = 1 := (SetLike.ext_iff.mp (ite_eq_right Nat.not_even_one :
             (if Even 1 then (⊤ : Subgroup G) else ⊥) = ⊥) p.1).mp p.2
           rw [hp1, mul_one, inv_mul_eq_one] at hp; exact Prod.ext rfl (Subtype.ext hp),
         fun he => ⟨1, by subst he; simp⟩⟩
@@ -4246,7 +4347,7 @@ private theorem nat_mem_depth_two (d : ℕ) (hd : 2 ≤ d) : (d : ℝ) ∈ Irred
           have hq : @Quotient.mk' _ s ((), ⟨Quotient.liftOn' q (fun a => a.2.1)
             (fun a b hab => congrArg (fun x => x.2.1) ((heq a b).mp hab)), trivial⟩) = q :=
             Quotient.inductionOn' q fun ⟨⟨⟩, ⟨_, _⟩⟩ => rfl
-          have hp1 : p.1 = 1 := (SetLike.ext_iff.mp (if_neg Nat.not_even_one :
+          have hp1 : p.1 = 1 := (SetLike.ext_iff.mp (ite_eq_right Nat.not_even_one :
             (if Even 1 then (⊤ : Subgroup G) else ⊥) = ⊥) p.1).mp p.2
           exact Subtype.ext (Prod.ext hq (Subtype.ext hp1.symm))
         right_inv := fun _ => rfl }).trans
@@ -4257,7 +4358,7 @@ private theorem nat_mem_depth_two (d : ℕ) (hd : 2 ≤ d) : (d : ℝ) ∈ Irred
     have he2 : Even 2 := ⟨1, rfl⟩
     have hall : ∀ a b : bhIdx (G := G) ⊤ ⊥ 2, @Quotient.mk' _ s a = @Quotient.mk' _ s b :=
       fun a b => Quotient.eq''.mpr ((hsr a b).mpr
-        ⟨⟨bhG ⊤ ⊥ 2 a * (bhG ⊤ ⊥ 2 b)⁻¹, by rw [if_pos he2]; trivial⟩,
+        ⟨⟨bhG ⊤ ⊥ 2 a * (bhG ⊤ ⊥ 2 b)⁻¹, by rw [ite_eq_left he2]; trivial⟩,
           by rw [Subgroup.mem_bot, inv_mul_cancel_left, inv_mul_cancel]⟩)
     let a₀ : bhIdx (G := G) ⊤ ⊥ 2 := (((), 1), 1)
     refine Fintype.card_eq_one_iff.mpr ⟨⟨(@Quotient.mk' _ s a₀, 1), fun _ _ => by simp⟩, ?_⟩
@@ -4365,7 +4466,7 @@ private theorem dih_fix_card {n : ℕ} [NeZero n] (hn : 2 ≤ n) (k : ℕ) (Uk :
     have hfix : ∀ a : ZMod n, σ a = a ↔
         if Even k then a.val * 2 = n + 1 else a.val * 2 = 0 ∨ a.val * 2 = n := fun a => by
       have hlt := a.val_lt; dsimp [σ]; by_cases hk : Even k
-      · simp only [if_pos hk]
+      · simp only [ite_eq_left hk]
         have h1 : (1 - a = a) ↔ ((a.val * 2 : ℕ) : ZMod n) = ((1 : ℕ) : ZMod n) := by
           push_cast; rw [ZMod.natCast_zmod_val]
           exact ⟨fun h => by linear_combination -h, fun h => by linear_combination -h⟩
@@ -4379,7 +4480,7 @@ private theorem dih_fix_card {n : ℕ} [NeZero n] (hn : 2 ≤ n) (k : ℕ) (Uk :
         rcases (show q = 0 ∨ q = 1 by omega) with rfl | rfl
         · rw [mul_zero, zero_add] at hd; omega
         · rw [mul_one] at hd; omega
-      · simp only [if_neg hk]
+      · simp only [ite_eq_right hk]
         have h1 : (-a = a) ↔ ((a.val * 2 : ℕ) : ZMod n) = 0 := by
           push_cast; rw [ZMod.natCast_zmod_val]
           exact ⟨fun h => by linear_combination -h, fun h => by linear_combination -h⟩
@@ -4392,22 +4493,22 @@ private theorem dih_fix_card {n : ℕ} [NeZero n] (hn : 2 ≤ n) (k : ℕ) (Uk :
         · exfalso; have : n * 2 ≤ n * q := Nat.mul_le_mul_left n hq2; omega
     by_cases hk : Even k
     · by_cases hne : Even n
-      · simp only [hk, hne, not_true_eq_false, iff_false, and_false, if_true,
-          if_false, add_zero, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
+      · simp only [hk, hne, not_true_eq_false, iff_false, and_false, ite_true,
+          ite_false, add_zero, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
         intro a ha; have hf := (hfix a).mp (Finset.mem_filter.mp ha).2
-        rw [if_pos hk] at hf; obtain ⟨r, rfl⟩ := hne; omega
+        rw [ite_eq_left hk] at hf; obtain ⟨r, rfl⟩ := hne; omega
       · obtain ⟨r, rfl⟩ := Nat.not_even_iff_odd.mp hne
-        simp only [hk, hne, not_false_eq_true, and_true, if_true, zero_add]
+        simp only [hk, hne, not_false_eq_true, and_true, ite_true, zero_add]
         let a₀ : ZMod (2 * r + 1) := ((r + 1 : ℕ) : ZMod (2 * r + 1))
         have ha₀v : a₀.val = r + 1 := ZMod.val_natCast_of_lt (by omega)
         have huniq : ∀ a : ZMod (2 * r + 1), σ a = a ↔ a = a₀ := fun a => by
-          rw [hfix, if_pos hk]; have := a.val_lt
+          rw [hfix, ite_eq_left hk]; have := a.val_lt
           exact ⟨fun _ => by rw [← ZMod.natCast_zmod_val a, show a.val = r + 1 by omega],
                  fun h => by subst h; rw [ha₀v]; omega⟩
         by_cases hnk : 2 * r + 1 ≤ k + 2
-        · rw [if_pos hnk, show Fk = {a₀} by
+        · rw [ite_eq_left hnk, show Fk = {a₀} by
             ext a; simp [Fk, huniq, hUall hnk a], Finset.card_singleton]
-        · rw [if_neg hnk, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
+        · rw [ite_eq_right hnk, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
           intro a ha; have he := (huniq a).mp (Finset.mem_filter.mp ha).2; subst he
           obtain ⟨j, hj, h1, h2⟩ := (hUk a₀).mp (Finset.mem_filter.mp ha).1
           obtain ⟨q, hq⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd (j - (r + 1 : ℕ)) (2 * r + 1)).mp
@@ -4425,26 +4526,26 @@ private theorem dih_fix_card {n : ℕ} [NeZero n] (hn : 2 ≤ n) (k : ℕ) (Uk :
           · push_cast at hq h2; omega
     · have h0U : (0 : ZMod n) ∈ Fk := Finset.mem_filter.mpr
         ⟨(hUk 0).mpr ⟨0, by simp, by dsimp [lo]; omega, by dsimp [lo]; omega⟩,
-         by dsimp [σ]; rw [if_neg hk, neg_zero]⟩
+         by dsimp [σ]; rw [ite_eq_right hk, neg_zero]⟩
       by_cases hne : Even n
       · obtain ⟨r, hr⟩ := hne; rw [show r + r = 2 * r by omega] at hr; subst hr
         have hne' : Even (2 * r) := ⟨r, by omega⟩
-        simp only [hk, hne', not_true_eq_false, iff_self, and_true, if_false]
+        simp only [hk, hne', not_true_eq_false, iff_self, and_true, ite_false]
         let a₁ : ZMod (2 * r) := ((r : ℕ) : ZMod (2 * r))
         have ha₁v : a₁.val = r := ZMod.val_natCast_of_lt (by omega)
         have h01 : (0 : ZMod (2 * r)) ≠ a₁ := fun e => by
           have := congrArg ZMod.val e; rw [ZMod.val_zero, ha₁v] at this; omega
         have huniq : ∀ a : ZMod (2 * r), σ a = a ↔ a = 0 ∨ a = a₁ := fun a => by
-          rw [hfix, if_neg hk]; have := a.val_lt
+          rw [hfix, ite_eq_right hk]; have := a.val_lt
           refine ⟨fun _ => ?_, fun h => h.elim (fun e => by subst e; simp)
             (fun e => by subst e; rw [ha₁v]; right; omega)⟩
           by_cases h0 : a.val = 0
           · exact Or.inl (by rw [← ZMod.natCast_zmod_val a, h0]; simp)
           · exact Or.inr (by rw [← ZMod.natCast_zmod_val a, show a.val = r by omega])
         by_cases hnk : 2 * r ≤ k + 2
-        · rw [if_pos hnk, show Fk = {0, a₁} by
+        · rw [ite_eq_left hnk, show Fk = {0, a₁} by
             ext a; simp [Fk, huniq, hUall hnk a], Finset.card_pair h01]
-        · rw [if_neg hnk, add_zero, show Fk = {0} by
+        · rw [ite_eq_right hnk, add_zero, show Fk = {0} by
             ext a; simp only [Fk, Finset.mem_filter, Finset.mem_singleton, huniq]
             refine ⟨fun ⟨haU, h⟩ => h.resolve_right fun he => ?_,
               fun e => by subst e; exact ⟨(Finset.mem_filter.mp h0U).1, Or.inl rfl⟩⟩
@@ -4463,10 +4564,10 @@ private theorem dih_fix_card {n : ℕ} [NeZero n] (hn : 2 ≤ n) (k : ℕ) (Uk :
               push_cast at this hq h1 h2; omega
             · push_cast at hq h1 h2; omega, Finset.card_singleton]
       · simp only [hk, hne, not_false_eq_true, false_iff, not_true_eq_false, and_false,
-          if_false, add_zero]
+          ite_false, add_zero]
         obtain ⟨r, rfl⟩ := Nat.not_even_iff_odd.mp hne
         have hFk0 : Fk = {0} := Finset.ext fun a => ⟨fun ha => Finset.mem_singleton.mpr (by
-            have hf := (hfix a).mp (Finset.mem_filter.mp ha).2; rw [if_neg hk] at hf
+            have hf := (hfix a).mp (Finset.mem_filter.mp ha).2; rw [ite_eq_right hk] at hf
             have hav : a.val = 0 := by have := a.val_lt; omega
             rw [← ZMod.natCast_zmod_val a, hav, Nat.cast_zero]),
           fun ha => Finset.mem_singleton.mp ha ▸ h0U⟩
@@ -4531,13 +4632,13 @@ private theorem four_mem_depth (n : ℕ) (hn : 2 ≤ n) : (4 : ℝ) ∈ Irreduci
       · refine ⟨fun ⟨_, h⟩ => ⟨0, by injection h with ha; exact ha.symm.trans Int.cast_zero.symm,
             by simp [Even.zero]⟩,
           fun ⟨j, ha, hj⟩ => ⟨(), ?_⟩⟩
-        simp only [Even.zero, if_true, Bool.false_eq_true, if_false, Nat.zero_div,
+        simp only [Even.zero, ite_true, Bool.false_eq_true, ite_false, Nat.zero_div,
           Nat.cast_zero, neg_zero] at hj
         obtain rfl : j = 0 := by omega
         exact Prod.ext (ha.trans Int.cast_zero).symm rfl
       · refine ⟨fun h => ?_, fun ⟨j, _, hj⟩ => ?_⟩
         · rcases h with ⟨_, h⟩; exact Bool.noConfusion (congrArg Prod.snd h)
-        · simp only [Even.zero, if_true, Nat.zero_div, Nat.cast_zero, sub_zero] at hj; omega
+        · simp only [Even.zero, ite_true, Nat.zero_div, Nat.cast_zero, sub_zero] at hj; omega
     | succ k ih =>
       intro ⟨a, b⟩
       have hstep : (∃ iq : bhIdx P₀ P₁ (k + 1), bhG P₀ P₁ (k + 1) iq = (a, b)) ↔
@@ -4548,29 +4649,29 @@ private theorem four_mem_depth (n : ℕ) (hn : 2 ≤ n) : (4 : ℝ) ∈ Irreduci
               change (1 : Dih n) * bhG P₀ P₁ k i = _; rw [one_mul, hi]⟩) fun ⟨i, hi⟩ => ?_⟩
         · dsimp [bhG] at h; by_cases hk : Even k
           · have hq : q.1 = 1 ∨ q.1 = t := by
-              exact (SetLike.ext_iff.mp (if_pos hk : bhPk P₀ P₁ k = P₀) q.1).mp q.2
+              exact (SetLike.ext_iff.mp (ite_eq_left hk : bhPk P₀ P₁ k = P₀) q.1).mp q.2
             rcases hq with h1 | ht'
             · rw [h1, one_mul] at h; exact Or.inl ⟨i, h⟩
-            · rw [ht'] at h; rw [if_pos hk]; refine Or.inr ⟨i, ?_⟩
+            · rw [ht'] at h; rw [ite_eq_left hk]; refine Or.inr ⟨i, ?_⟩
               have := congrArg (t * ·) h; rw [← mul_assoc, ht2, one_mul] at this
               exact this.trans (by cases b <;> rfl)
           · have hq : q.1 = 1 ∨ q.1 = s := by
-              exact (SetLike.ext_iff.mp (if_neg hk : bhPk P₀ P₁ k = P₁) q.1).mp q.2
+              exact (SetLike.ext_iff.mp (ite_eq_right hk : bhPk P₀ P₁ k = P₁) q.1).mp q.2
             rcases hq with h1 | hs'
             · rw [h1, one_mul] at h; exact Or.inl ⟨i, h⟩
-            · rw [hs'] at h; rw [if_neg hk]; refine Or.inr ⟨i, ?_⟩
+            · rw [hs'] at h; rw [ite_eq_right hk]; refine Or.inr ⟨i, ?_⟩
               have := congrArg (s * ·) h; rw [← mul_assoc, hs2, one_mul] at this
               exact this.trans
                 (by cases b <;> exact Prod.ext (by change (0 : ZMod n) - a = -a; ring) rfl)
         · by_cases hk : Even k
-          · rw [if_pos hk] at hi
+          · rw [ite_eq_left hk] at hi
             refine ⟨(i, ⟨t, show t ∈ bhPk P₀ P₁ k by
-                dsimp [bhPk]; rw [if_pos hk]; exact Or.inr rfl⟩), ?_⟩
+                dsimp [bhPk]; rw [ite_eq_left hk]; exact Or.inr rfl⟩), ?_⟩
             dsimp [bhG]; rw [hi]
             cases b <;> exact Prod.ext (by change (1 : ZMod n) - (1 - a) = a; ring) rfl
-          · rw [if_neg hk] at hi
+          · rw [ite_eq_right hk] at hi
             refine ⟨(i, ⟨s, show s ∈ bhPk P₀ P₁ k by
-                dsimp [bhPk]; rw [if_neg hk]; exact Or.inr rfl⟩), ?_⟩
+                dsimp [bhPk]; rw [ite_eq_right hk]; exact Or.inr rfl⟩), ?_⟩
             dsimp [bhG]; rw [hi]
             cases b <;> exact Prod.ext (by change (0 : ZMod n) - -a = a; ring) rfl
       refine hstep.trans ((or_congr (ih (a, b)) (ih _)).trans ?_)
@@ -4580,9 +4681,9 @@ private theorem four_mem_depth (n : ℕ) (hn : 2 ≤ n) : (4 : ℝ) ∈ Irreduci
         have hko : ¬Even (m + m + 1) := by simp [Nat.even_add_one, hke]
         have hd1 : (m + m) / 2 = m := by omega
         have hd2 : (m + m + 1) / 2 = m := by omega
-        simp only [hke, hko, if_true, if_false, hd1, hd2]
+        simp only [hke, hko, ite_true, ite_false, hd1, hd2]
         cases b
-        · simp only [Bool.false_eq_true, if_false, Bool.not_false, if_true]
+        · simp only [Bool.false_eq_true, ite_false, Bool.not_false, ite_true]
           refine ⟨fun h => h.elim (fun ⟨j, hj, h1, h2⟩ => ⟨j, hj, h1, by split_ifs at h2 <;> omega⟩)
             fun ⟨j, hj, _, _⟩ => ⟨1 - j, by push_cast; linear_combination -hj, by omega, by omega⟩,
             fun ⟨j, hj, h1, h2⟩ => ?_⟩
@@ -4590,8 +4691,8 @@ private theorem four_mem_depth (n : ℕ) (hn : 2 ≤ n) : (4 : ℝ) ∈ Irreduci
           · subst hm0; exact Or.inl ⟨j, hj, by omega, by simp; omega⟩
           · by_cases hjm : j = m
             · exact Or.inr ⟨1 - j, by push_cast; linear_combination -hj, by omega, by omega⟩
-            · exact Or.inl ⟨j, hj, h1, by rw [if_neg (by omega)]; omega⟩
-        · simp only [if_true, Bool.not_true, Bool.false_eq_true, if_false]
+            · exact Or.inl ⟨j, hj, h1, by rw [ite_eq_right (by omega)]; omega⟩
+        · simp only [ite_true, Bool.not_true, Bool.false_eq_true, ite_false]
           refine ⟨fun h => h.elim (fun ⟨j, hj, h1, _⟩ => ⟨j, hj, h1, by omega⟩)
             fun ⟨j, hj, _, h2⟩ => ⟨1 - j, by push_cast; linear_combination -hj,
               by split_ifs at h2 <;> omega, by omega⟩,
@@ -4605,9 +4706,9 @@ private theorem four_mem_depth (n : ℕ) (hn : 2 ≤ n) : (4 : ℝ) ∈ Irreduci
         have hd1 : (2 * m + 1) / 2 = m := by omega
         have hd2 : (2 * m + 1 + 1) / 2 = m + 1 := by omega
         have hne0 : 2 * m + 1 + 1 ≠ 0 := by omega
-        simp only [hk, hke, if_true, if_false, hd1, hd2, hne0]
+        simp only [hk, hke, ite_true, ite_false, hd1, hd2, hne0]
         cases b
-        · simp only [Bool.false_eq_true, if_false, Bool.not_false, if_true, Nat.cast_add,
+        · simp only [Bool.false_eq_true, ite_false, Bool.not_false, ite_true, Nat.cast_add,
             Nat.cast_one]
           refine ⟨fun h => h.elim (fun ⟨j, hj, _, _⟩ => ⟨j, hj, by omega, by omega⟩)
             fun ⟨j, hj, _, _⟩ => ⟨-j, by push_cast; linear_combination -hj, by omega, by omega⟩,
@@ -4615,7 +4716,7 @@ private theorem four_mem_depth (n : ℕ) (hn : 2 ≤ n) : (4 : ℝ) ∈ Irreduci
           by_cases hjm : j = -((m : ℤ) + 1)
           · exact Or.inr ⟨-j, by push_cast; linear_combination -hj, by omega, by omega⟩
           · exact Or.inl ⟨j, hj, by omega, by omega⟩
-        · simp only [if_true, Bool.not_true, Bool.false_eq_true, if_false, Nat.cast_add,
+        · simp only [ite_true, Bool.not_true, Bool.false_eq_true, ite_false, Nat.cast_add,
             Nat.cast_one]
           refine ⟨fun h => h.elim (fun ⟨j, hj, _, _⟩ => ⟨j, hj, by omega, by omega⟩)
             fun ⟨j, hj, _, _⟩ => ⟨-j, by push_cast; linear_combination -hj, by omega, by omega⟩,
@@ -4742,11 +4843,11 @@ private theorem four_mem_depth (n : ℕ) (hn : 2 ≤ n) : (4 : ℝ) ∈ Irreduci
                   rw [← and_or_left]; refine and_congr_right fun _ => ?_
                   have hne1 : gP ≠ 1 := hgP1
                   rcases hp2 with hp | hp
-                  · simp only [r₁, r₂, hp, if_true]
+                  · simp only [r₁, r₂, hp, ite_true]
                     fin_cases r <;> [simp; simp; exact iff_of_false (by simpa using hne1) (by
                         simp [Fin.ext_iff]); exact iff_of_false (by simpa using hne1) (by
                             simp [Fin.ext_iff])]
-                  · simp only [r₁, r₂, hp, hne1, if_false]
+                  · simp only [r₁, r₂, hp, hne1, ite_false]
                     fin_cases r <;> [exact iff_of_false (fun e => hne1 (Subtype.ext e.symm)) (by
                         simp [Fin.ext_iff]); exact iff_of_false (fun e =>
                           hne1 (Subtype.ext e.symm)) (by simp [Fin.ext_iff]); simp; simp],
@@ -4801,14 +4902,14 @@ private theorem four_mem_depth (n : ℕ) (hn : 2 ≤ n) : (4 : ℝ) ∈ Irreduci
             have hd : (m + m) / 2 = m := by omega
             by_cases hpos : 1 ≤ j
             · refine ⟨true, j, hj, ?_⟩
-              rw [if_pos ⟨m, rfl⟩, hd]; simp only [if_true]
-              rw [hd, if_pos ⟨m, rfl⟩] at *; omega
+              rw [ite_eq_left ⟨m, rfl⟩, hd]; simp only [ite_true]
+              rw [hd, ite_eq_left ⟨m, rfl⟩] at *; omega
             · refine ⟨false, j, hj, ?_⟩
-              rw [if_pos ⟨m, rfl⟩, hd]; simp only [Bool.false_eq_true, if_false]
+              rw [ite_eq_left ⟨m, rfl⟩, hd]; simp only [Bool.false_eq_true, ite_false]
               split_ifs <;> omega
           · by_cases hhi : j = (k / 2 : ℕ) + 1
-            · exact ⟨true, j, hj, by rw [if_neg hk]; dsimp; omega⟩
-            · exact ⟨false, j, hj, by rw [if_neg hk]; dsimp; omega⟩
+            · exact ⟨true, j, hj, by rw [ite_eq_right hk]; dsimp; omega⟩
+            · exact ⟨false, j, hj, by rw [ite_eq_right hk]; dsimp; omega⟩
       have h2 : (∃ i, a = (bhG P₀ P₁ k i).1 ∨ a = σ (bhG P₀ P₁ k i).1) ↔
           (∃ i, a = (bhG P₀ P₁ k i).1) ∨ (∃ i, σ a = (bhG P₀ P₁ k i).1) :=
         ⟨fun ⟨i, h⟩ => h.imp (fun e => ⟨i, e⟩) (fun e => ⟨i, by rw [e, hσ2]⟩),
@@ -4822,7 +4923,7 @@ private theorem four_mem_depth (n : ℕ) (hn : 2 ≤ n) : (4 : ℝ) ∈ Irreduci
         have d2 : (m + m + 1) / 2 = m := by omega
         have h1' : ((m + m) / 2 : ℕ) = m := d1
         have h2' : ((m + m + 1) / 2 : ℕ) = m := d2
-        rw [h1', h2']; simp only [he, if_true, add_zero]
+        rw [h1', h2']; simp only [he, ite_true, add_zero]
         refine ⟨fun h => h.elim (fun ⟨j, hj, a1, _⟩ => ⟨j, hj, a1, by omega⟩)
           fun ⟨j, hj, _, _⟩ =>
             ⟨1 - j, by push_cast; linear_combination -hj, by omega, by omega⟩,
@@ -4833,7 +4934,7 @@ private theorem four_mem_depth (n : ℕ) (hn : 2 ≤ n) : (4 : ℝ) ∈ Irreduci
       · obtain ⟨m, rfl⟩ := Nat.not_even_iff_odd.mp hk
         have d1 : (2 * m + 1) / 2 = m := by omega
         have d2 : (2 * m + 1 + 1) / 2 = m + 1 := by omega
-        rw [d1, d2]; simp only [hk, if_false]
+        rw [d1, d2]; simp only [hk, ite_false]
         refine ⟨fun h => h.elim
           (fun ⟨j, hj, _, _⟩ => ⟨j, hj, by push_cast; omega, by push_cast; omega⟩)
           fun ⟨j, hj, _, _⟩ =>
@@ -4851,7 +4952,7 @@ private theorem four_mem_depth (n : ℕ) (hn : 2 ≤ n) : (4 : ℝ) ∈ Irreduci
       cases j' with
       | zero =>
         simp only [show ¬(n ≤ 1) by omega, iff_false]
-        have h2 := h2cd 1; simp only [Nat.not_even_one, if_false] at h2
+        have h2 := h2cd 1; simp only [Nat.not_even_one, ite_false] at h2
         have hz0 : T.centerDim 0 = 1 := (tower_bratteli_package hirr.1.1 hirr.2.1.1 hirr.2.2.1
           T).2.1
         change T.centerDim 0 ≠ T.centerDim 2; rw [hz0]
@@ -4864,7 +4965,7 @@ private theorem four_mem_depth (n : ℕ) (hn : 2 ≤ n) : (4 : ℝ) ∈ Irreduci
         change T.centerDim (k + 1) = T.centerDim (k + 3) ↔ n ≤ k + 2
         by_cases hp1 : Even k <;> by_cases hp2 : Even n <;>
           simp only [hp1, hp2, not_true_eq_false, not_false_eq_true, iff_self, iff_false,
-            false_iff, and_true, and_false, if_true, if_false] at h1 h2
+            false_iff, and_true, and_false, ite_true, ite_false] at h1 h2
         · omega
         · split_ifs at h1 h2 <;> omega
         · split_ifs at h1 h2 <;> omega
